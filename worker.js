@@ -1,0 +1,57 @@
+// Runs main.py inside the browser (used on Vercel, where server.py can't run)
+import { loadPyodide } from "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs";
+
+const RUNNER = `
+import sys, traceback
+sys.stdout.reconfigure(line_buffering=True, write_through=True)
+sys.path.insert(0, "")
+try:
+    with open("main.py", encoding="utf-8") as f:
+        code = compile(f.read(), "main.py", "exec")
+    exec(code, {"__name__": "__main__", "__file__": "main.py"})
+except SystemExit:
+    pass
+except BaseException as e:
+    tb = e.__traceback__.tb_next
+    traceback.print_exception(type(e), e, tb)
+`;
+
+onmessage = async ({ data: shared }) => {
+  const size = new Int32Array(shared, 0, 1);
+  const bytes = new Uint8Array(shared, 4);
+  const decoder = new TextDecoder();
+  const print = (text) => postMessage({ print: text });
+  const write = (chunk) => {
+    print(decoder.decode(chunk, { stream: true }));
+    return chunk.length;
+  };
+
+  try {
+    const [py, res] = await Promise.all([
+      loadPyodide(),
+      fetch("main.py", { cache: "no-store" }),
+    ]);
+    if (!res.ok) throw new Error("main.py not found");
+    const code = await res.text();
+
+    py.setStdout({ write });
+    py.setStderr({ write });
+    // input(): ask the page for a line, then sleep until it arrives
+    py.setStdin({
+      stdin() {
+        Atomics.store(size, 0, 0);
+        postMessage({ read: true });
+        Atomics.wait(size, 0, 0);
+        return new TextDecoder().decode(bytes.slice(0, Atomics.load(size, 0)));
+      },
+    });
+
+    py.FS.writeFile("main.py", code);
+    // Broken syntax is reported by the runner below, so ignore it here
+    await py.loadPackagesFromImports(code, { messageCallback() {} }).catch(() => {});
+    py.runPython(RUNNER);
+  } catch (e) {
+    print(`\n${e.message}\n`);
+  }
+  postMessage({ done: true });
+};

@@ -23,20 +23,24 @@ function print(text) {
   window.scrollTo(0, document.body.scrollHeight);
 }
 
+// On your computer server.py runs main.py; on Vercel the browser runs it
+const local = ["localhost", "127.0.0.1"].includes(location.hostname);
+let send = () => {};
+
 // Anything typed goes to the program's input()
 input.addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || e.isComposing) return;
   const line = input.value + "\n";
   input.value = "";
   print(line);
-  fetch("/input", { method: "POST", body: line }).catch(() => {});
+  send(line);
 });
 document.addEventListener("click", () => {
   if (!String(getSelection())) input.focus();
 });
 
-// Run main.py as soon as the page opens; refresh to run it again
-async function run() {
+async function runOnServer() {
+  send = (line) => fetch("/input", { method: "POST", body: line }).catch(() => {});
   try {
     const res = await fetch("/run", { method: "POST" });
     const reader = res.body.getReader();
@@ -51,7 +55,41 @@ async function run() {
   }
   input.hidden = true;
 }
-run();
+
+function runInBrowser() {
+  const MAX = 65536;
+  const shared = new SharedArrayBuffer(4 + MAX);
+  const size = new Int32Array(shared, 0, 1);
+  const bytes = new Uint8Array(shared, 4);
+  const lines = [];
+  let waiting = false;
+
+  // Hand the next typed line to input(), once the program asks for one
+  function deliver() {
+    if (!waiting || !lines.length) return;
+    waiting = false;
+    const line = new TextEncoder().encode(lines.shift()).slice(0, MAX);
+    bytes.set(line);
+    Atomics.store(size, 0, line.length);
+    Atomics.notify(size, 0);
+  }
+  send = (line) => { lines.push(line); deliver(); };
+
+  const worker = new Worker("worker.js", { type: "module" });
+  worker.onmessage = ({ data }) => {
+    if (data.print) print(data.print);
+    if (data.read) { waiting = true; deliver(); }
+    if (data.done) input.hidden = true;
+  };
+  worker.onerror = () => {
+    print("\nCouldn't load Python. Check your connection and refresh.\n");
+    input.hidden = true;
+  };
+  worker.postMessage(shared);
+}
+
+// Run main.py as soon as the page opens; refresh to run it again
+local ? runOnServer() : runInBrowser();
 </script>
 </body>
 </html>
