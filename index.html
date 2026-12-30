@@ -19,6 +19,11 @@ const out = document.getElementById("out");
 const input = document.getElementById("in");
 
 function print(text) {
+  const clear = "\x1b[2J\x1b[H"; // sent by /clear
+  if (text.includes(clear)) {
+    out.textContent = "";
+    text = text.split(clear).at(-1);
+  }
   // "\r" goes back to the start of the line, so the thinking steps can be replaced
   const parts = text.split("\r");
   if (parts.length > 1) {

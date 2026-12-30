@@ -3917,7 +3917,7 @@ def switch_model(text):
     if re.fullmatch(r"(what|which) (model|version) (are you|is this|am i using)( on| using)?|(list |show )?(the |your )?models", text):
         return f"i'm on model {saved['model']}. you can say \"model stark\" or \"model classic\""
 
-    found = re.fullmatch(r"((?:switch|change|go|swap)(?: over| back)?(?: to)?|use|load|run|activate|be)? ?(?:the )?(?:jarvis )?(model|mode|version)? ?(stark|classic|old|normal|original|1\.22)?(?: jarvis)?( model| mode| version)?( please)?", text)
+    found = re.fullmatch(r"((?:switch|change|go|swap)(?: over| back)?(?: to)?|use|load|run|activate|be)? ?(?:the )?(?:jarvis )?(model|mode|version)? ?(stark|classic|old|normal|original|1\.22|1\.40)?(?: jarvis)?( model| mode| version)?( please)?", text)
     if not found or not (found[1] or found[2] or found[3] in ("stark", "classic")):
         return None
     if found[3]:
@@ -3977,6 +3977,122 @@ def answer(text):
         reply = f"{mood}. {reply}"
     return polish(reply) if saved["model"] == "stark" else reply
 
+# ---------- Commands: everything that starts with / ----------
+
+VERSION = "1.40"
+
+def help_command(rest):
+    lines = [f"Jarvis {VERSION} commands:", ""]
+    lines += [f"{usage} - {about}" for usage, about, run in commands.values()]
+    return "\n".join(lines)
+
+def model_command(name):
+    if name in ("stark", "classic"):
+        return switch_model("model " + name)
+    return switch_model("what model are you")
+
+def lines_after(*openers):
+    openers = [set(clean(opener)) for opener in openers]
+    return [after for before, line, after in replies if before is None and line in openers]
+
+def joke_command(rest):
+    joke = pick(lines_after("tell me a joke", "tell me a funny joke", "tell me a computer joke", "tell me a school joke", "tell me an animal joke", "make me laugh", "say a joke"))
+    said.append(joke)
+    stark.update(waiting=None, doing="", closer="")
+    return joke
+
+def fact_command(rest):
+    return pick(lines_after("tell me a fact", "tell me a fun fact", "tell me another fact", "tell me a random fact", "tell me an animal fact", "tell me a food fact"))
+
+def math_command(problem):
+    return math_skill(problem.lower()) or "give me some math, like /math 12 * 4"
+
+def define_command(word):
+    found = look_up(word.lower())
+    if found:
+        return describe(found)
+    return f"i don't know \"{word}\"" if word else "give me a word, like /define quasar"
+
+def capital_command(place):
+    return (knowledge_skill("capital of " + place) if place else None) or "give me a country or state, like /capital japan"
+
+def name_command(name):
+    if name and re.fullmatch(r"[^\W\d_][\w' -]{0,29}", name):
+        saved["name"] = name[:1].upper() + name[1:]
+        save_memory()
+        return f"got it, you're {saved['name']}"
+    return f"you're {saved['name']}" if saved["name"] else "tell me your name, like /name Sam"
+
+def me_command(rest):
+    lines = [f"your name: {saved['name']}"] if saved["name"] else []
+    lines += [f"your {key}: {value}" for key, value in saved["facts"].items()]
+    if saved["likes"]:
+        lines.append("you like: " + ", ".join(saved["likes"]))
+    lines += [f"you taught me: {asked} = {reply}" for asked, reply in saved["learned"]]
+    return "Here's what I know about you:\n\n" + "\n".join(lines) if lines else "nothing yet, tell me something about you"
+
+def teach_command(rest):
+    asked, _, reply = (part.strip() for part in rest.partition("="))
+    if not clean(asked) or not reply:
+        return fact("do it like this: /teach who is the best = me")
+    teach(asked, reply)
+    return fact(f"got it, when you say \"{asked}\" I'll say \"{reply}\"")
+
+def forget_command(thing):
+    thing = thing.lower().replace("’", "'")
+    if not thing:
+        return "tell me what to forget, like /forget favorite player. /me shows what i know"
+    if thing in ("name", "my name") and saved["name"]:
+        saved["name"] = ""
+    elif thing in saved["facts"] or "favorite " + thing in saved["facts"]:
+        saved["facts"].pop(thing if thing in saved["facts"] else "favorite " + thing)
+    elif thing in saved["likes"]:
+        saved["likes"].remove(thing)
+    elif any(set(clean(asked)) == set(clean(thing)) for asked, reply in saved["learned"]):
+        unlearn(thing)
+    else:
+        return f"i don't have anything saved for \"{thing}\". /me shows what i know"
+    save_memory()
+    return f"okay, i forgot \"{thing}\""
+
+def reset_command(rest):
+    if rest.lower() != "yes":
+        return "this wipes your name, your facts and everything you taught me. type /reset yes if you're sure"
+    return forget_skill("forget everything")
+
+# To add a command: "/name": (how to type it, what it does, the function that runs it)
+commands = {
+    "/help": ("/help", "show this list", help_command),
+    "/model": ("/model stark", "switch model (stark or classic)", model_command),
+    "/stark": ("/stark", "switch to Stark, he talks more", lambda rest: model_command("stark")),
+    "/classic": ("/classic", "switch to Classic, short and simple", lambda rest: model_command("classic")),
+    "/joke": ("/joke", "hear a joke", joke_command),
+    "/fact": ("/fact", "hear a random fact", fact_command),
+    "/define": ("/define quasar", "look up a word", define_command),
+    "/capital": ("/capital japan", "find a capital city", capital_command),
+    "/math": ("/math 12 * 4", "do some math", math_command),
+    "/time": ("/time", "what time it is", lambda rest: time_skill("what time is it")),
+    "/date": ("/date", "what day it is", lambda rest: time_skill("what day is it")),
+    "/flip": ("/flip", "flip a coin", lambda rest: luck_skill("flip a coin")),
+    "/roll": ("/roll", "roll a dice", lambda rest: luck_skill("roll a dice")),
+    "/topics": ("/topics", "what Stark likes to talk about", lambda rest: "Stark's topics:\n\n" + ", ".join(sorted(topics))),
+    "/name": ("/name Sam", "tell me your name", name_command),
+    "/me": ("/me", "see everything I know about you", me_command),
+    "/teach": ("/teach hi = hey boss", "teach me what to say", teach_command),
+    "/forget": ("/forget favorite player", "make me forget one thing", forget_command),
+    "/reset": ("/reset", "make me forget everything", reset_command),
+    "/clear": ("/clear", "clear the screen", lambda rest: "\033[2J\033[H"),
+    "/version": ("/version", "which version I am", lambda rest: f"Jarvis {VERSION}, model {saved['model']}"),
+}
+
+def run_command(text):
+    name, _, rest = re.sub(r"^/\s+", "/", text).partition(" ")
+    name = name.lower()
+    if name not in commands:
+        close = get_close_matches(name, commands, 1, 0.6)
+        return f"i don't know {name}. " + (f"did you mean {close[0]}?" if close else "type /help to see what i can do")
+    return commands[name][2](rest.strip())
+
 learn(conversations)
 known_words = set(word_counts)
 for info in topics.values():
@@ -3988,13 +4104,26 @@ known_words.update(word_counts)
 if saved["model"] == "stark":
     slow_print("Hi, I'm Jarvis Model Stark, I talk more and I remember what you tell me\nHow can I help you today?")
 else:
-    slow_print("Hi, I'm Jarvis Model 1.22, I am a Simple Chatbot who is currently not fully developed but I'll do my best\nHow can I help you today?")
+    slow_print(f"Hi, I'm Jarvis Model {VERSION}, I am a Simple Chatbot who is currently not fully developed but I'll do my best\nHow can I help you today?")
     slow_print("(say \"model stark\" to try my new model)")
+slow_print("(type /help to see my commands)")
 if saved["name"]:
     slow_print(f"Welcome back, {saved['name']}!")
 
 while True:
     user_input = input("\n>...").strip()
+
+    # Commands like /help
+    if user_input.startswith("/"):
+        reply = run_command(user_input)
+        if user_input.lower() == "/clear":
+            print(reply, end="", flush=True)
+        elif "\n" in reply:
+            slow_print(reply, 0.003)  # lists print faster
+        else:
+            slow_print(polish(reply) if saved["model"] == "stark" else reply)
+        continue
+
     if not clean(user_input):
         continue
 
