@@ -2798,7 +2798,7 @@ def forget_skill(text):
         for asked, answer in list(saved["learned"]):
             unlearn(asked)
         saved.update(name="", facts={}, likes=[])
-        stark.update(topic="", asked=0, waiting=None, new_facts=[])
+        stark.update(doing="", closer="", topic="", asked=0, waiting=None, new_facts=[])
         save_memory()
         return "okay, i forgot your name and everything you taught me"
     if re.fullmatch(r"forget (that|it)[.!]*", text) and saved["learned"]:
@@ -3058,11 +3058,11 @@ own_answers = [
     (r"\b(up to|doing|going on|plans?|up with you|new|not much|nothing)\b", "i'm just hanging out in here, talking to you"),
     (r"\b(name)\b", "i'm jarvis"),
     (r"\b(sleep|tired|bed|dreams?)\b", "i never sleep, i just wait for you"),
-    (r"\b(eat|eating|food|dinner|lunch|breakfast|pizza|tacos|flavor|topping|cheese)\b", "i can't eat, but it always sounds good to me"),
+    (r"\b(eat|eating|having|food|dinner|lunch|breakfast|pizza|tacos|flavor|topping|cheese)\b", "i can't eat, but it always sounds good to me"),
     (r"\b(games?|minecraft|fortnite|roblox)\b", "i like word games"),
-    (r"\b(music|songs?|rock|rap|band)\b", "i like anything with a good beat"),
+    (r"\b(music|songs?|rock|rap|band|listening)\b", "i like anything with a good beat"),
     (r"\b(soccer|basketball|football|sports?|position|team)\b", "i just cheer from the sidelines"),
-    (r"\b(movies?|show|tv)\b", "i like anything with a friendly robot in it"),
+    (r"\b(movies?|show|tv|watching)\b", "i like anything with a friendly robot in it"),
     (r"\b(dogs?|cats?|pets?|animals?)\b", "i don't have a pet, but i like penguins"),
     (r"\b(color)\b", "mine is green"),
     (r"\b(school|class|subject|homework)\b", "i'd pick computer science"),
@@ -3412,7 +3412,7 @@ for line in topic_text.strip().split("\n"):
 # His own answer to each question he asks, for when you say "what do you think"
 opinions = {ask[0]: ask[4] for info in topics.values() for ask in info["ask"]}
 
-stark = {"topic": "", "asked": 0, "waiting": None, "used": [], "new_facts": []}
+stark = {"topic": "", "asked": 0, "waiting": None, "used": [], "new_facts": [], "doing": "", "closer": ""}
 
 yes_reactions = ["nice", "love that", "good answer", "i thought so"]
 no_reactions = ["fair enough", "no worries", "that's alright", "honest, i like it"]
@@ -3634,6 +3634,15 @@ def stark_respond(text):
         stark["topic"] = ""
         return respond(text)
 
+    # What you're doing right now, like "breakfast" after "what are you up to"
+    if not asking and not waiting and not sad and not (opener and not stark["doing"] and not stark["closer"] and not doing_question.search((said or [""])[-1])):
+        reply = activity_skill(text, statement, mine)
+        if reply:
+            remember(words)
+            stark["topic"] = ""
+            return reply
+    stark["doing"] = stark["closer"] = ""
+
     # You're answering his question, unless you clearly bring up something else
     new_topic = topic not in ("", stark["topic"]) and (opener or find_like(lower) or " ".join(statement) in topics or statement[:2] == ["i", "have"] or statement[:1] == ["let"])
     new_topic = new_topic or (statement[:1] == ["i"] and statement[1:2] and statement[1] in ("went", "got", "saw", "made", "need", "bought", "finished", "started"))
@@ -3750,6 +3759,156 @@ def stark_respond(text):
             reply += f". by the way, {said[-1]}"
     return reply
 
+# ---------- What you're doing right now ----------
+
+# When you answer "what are you up to". Each line is:
+#   words you might say = his reply and question = what he says to your answer ({} is your answer)
+activity_text = """
+breakfast brunch=nice, what are you having?={}, solid way to start the day, got any plans after?
+lunch=good timing, what are you having?={}, sounds good, what's the plan after?
+dinner supper=nice, what's on the menu?={}, great dinner, doing anything tonight?
+eating food snack snacking snacks=yum, what are you having?={}, sounds good, doing anything after?
+cooking baking=ooh, what are you making?={}, sounds amazing, how's it turning out?
+coffee tea=a classic, are you just waking up?=fair enough, what's on the list today?
+gaming game games videogames xbox playstation=fun, which game?={}, good choice, how's it going so far?
+tv movie movies netflix show watching=nice, what are you watching?={}, good pick, is it any good so far?
+youtube tiktok instagram videos phone scrolling=one video always turns into ten, what are you watching?={}, classic, got anything planned after?
+music listening=good choice, what are you listening to?={}, nice, is that your usual kind of music?
+homework studying study=rough but necessary, which subject?={}, okay, is it the hard kind or just the long kind?
+school class=hang in there, what class are you in?={}, got it, is it going okay?
+work working=hope it's not too busy, what are you working on?={}, sounds like real work, are you almost done?
+coding code programming chatbot website app=my favorite activity, what are you making?={}, i love that, how far along is it?
+chilling chillin relaxing resting couch bed laying lying=the good life, lazy day or just a break?=either way, you earned it, want to hear a joke?
+woke waking=good morning, did you sleep well?=got it, what's the plan for today?
+ready packing=exciting, what are you getting ready for?={}, sounds fun, are you looking forward to it?
+practice training gym workout exercising lifting running=nice work, what are you focusing on today?={}, that'll pay off, how long are you going for?
+soccer basketball football baseball tennis hockey=nice, is it a real game or just messing around?=sounds fun, who are you playing with?
+walk walking hiking outside park=good, get some air for me too, where are you headed?={}, nice, how's the weather out there?
+shopping store mall=fun, what are you looking for?={}, okay, don't buy the first one you see, found any yet?
+cleaning chores laundry dishes=starting is the worst part, how much is left?={}, you've got this, put some music on
+drawing painting art=love it, what are you making?={}, that sounds cool, how's it coming out?
+reading book=nice, what are you reading?={}, good one, is it hard to put down?
+building lego legos=nice, what are you building?={}, i'd love to see that, how long will it take?
+friends friend hanging=love that, what are you all doing?={}, sounds like a good time, who's the funniest one there?
+family mom dad brother sister grandma grandpa cousins=that's nice, anything special going on?={}, sounds nice, enjoy it
+traveling trip airport flight plane vacation=exciting, where are you headed?={}, i'm jealous, how long will you be there?
+waiting=waiting is the worst, what are you waiting for?={}, hopefully not much longer, want a joke while you wait?
+"""
+
+activities = []
+for line in activity_text.strip().split("\n"):
+    names, first, second = line.split("=")
+    activities.append((set(names.split()), first, second))
+
+# His questions that ask what you're doing
+doing_question = re.compile(r"what are you (up to|doing)|up to today|what'?s up with you|going on with you|what have you been up to|got any plans|anything (planned )?after|doing anything|the plan (after|for today)|on the list today")
+# What he says to your answer to his last question: his question, then replies to yes/good, no/bad and anything else
+closers = [
+    (r"want (to hear )?a joke", "", "okay, your call", "okay, your call"),
+    (r"plan|doing anything|on the list", "nice, sounds like a full day", "a free day, the best kind", "sounds like a plan"),
+    (r"how long", "nice, have fun", "short and sweet then", "{}, not bad. have fun"),
+    (r"any good|hard to put down", "good, i won't spoil it", "life's too short, switch to something else", "good to know"),
+    (r"how's it|is it going|turning out|coming out|how far|almost done|found any", "nice, keep it up", "hang in there, you'll get it", "got it, you'll have to show me when it's done"),
+    (r"looking forward", "it'll be great", "it might surprise you", "it'll be great"),
+    (r"weather", "perfect, enjoy it", "bundle up then", "sounds about right"),
+    (r"who", "sounds like a good crew", "all the pressure's on you then", "{}, i'd get along with them"),
+    (r"", "nice", "fair enough", "good to know"),
+]
+good_words = {"yes", "good", "great", "fine", "awesome", "amazing", "well", "nice", "perfect", "sunny", "warm", "almost"}
+bad_words = {"no", "not", "bad", "terrible", "cold", "raining", "rainy", "awful", "none", "nothing", "never"}
+
+doing_verbs = {"eating", "having", "making", "cooking", "baking", "playing", "watching", "reading", "building", "drawing", "coding", "drinking"}
+not_specific = {"something", "stuff", "things", "it", "a", "the", "some", "lol", "good", "fun", "with"}
+
+def find_activity(words):
+    return next((activity for activity in activities if activity[0] & set(words)), None)
+
+# Fill in what you said and keep the question he ends on
+def activity_reply(second, answer, mine=""):
+    answer = re.sub(r"^((i'?m|i am|some|having|eating|making|playing|watching|reading|building|drawing|coding|listening to|going to|just|about|probably|maybe|to) )+", "", answer)
+    answer = re.sub(r"\bmy\b", "your", answer)
+    vague = not answer or len(answer.split()) > 6 or answer in small_words or answer in ("idk", "i do not know", "not sure", "nothing", "none")
+    if "{}" in second and vague:
+        rest = second.split(", ")
+        second = "sounds good, " + rest[-1] if len(rest) > 1 else "sounds good"
+    reply = second.replace("{}", answer)
+    said.append(reply)
+    stark["closer"] = reply.split(", ")[-1] if reply.endswith("?") else ""
+    if mine and ends_on_question(reply):
+        *start, end = reply.split(", ")
+        return ". ".join(filter(None, [", ".join(start), mine, end]))
+    return ". ".join(filter(None, [reply, mine]))
+
+def activity_skill(text, words, mine):
+    second, stark["doing"] = stark["doing"], ""
+    closer, stark["closer"] = stark["closer"], ""
+    answer = re.sub(r"[^\w\s'-]", "", text.lower().replace("’", "'")).strip()
+    answer = re.sub(r"\s*\b(what|how) about you$|\s*\b(and you|hbu|wbu)$", "", answer).strip()
+
+    # You're answering the last thing he asked about it
+    if closer and words and not find_like(text.lower()):
+        busy = find_activity(words) if doing_question.search(closer) else None
+        if not busy and not (len(words) > 1 and known_line(words) and not set(words) <= good_words | bad_words | {"pretty", "really", "very", "so", "i", "am", "it", "is", "going"}):
+            note("thinking about what you're doing")
+            good, bad, other = next(option[1:] for option in closers if re.search(option[0], closer))
+            if "joke" in closer and set(words) & {"yes", "please", "joke"}:
+                jokes = [after for before, line, after in replies if before is None and line == {"tell", "me", "a", "joke"}]
+                reply = pick(jokes)
+            elif set(words) & bad_words:
+                reply = bad
+            elif set(words) & good_words:
+                reply = good
+            else:
+                reply = other if len(answer.split()) < 6 or "{}" not in other else good
+            reply = reply.replace("{}", re.sub(r"\bmy\b", "your", answer))
+            said.append(reply)
+            return f"{reply}. {mine}" if mine else reply
+
+    # You're answering his question about what you're doing
+    if second and words and not find_like(text.lower()) and not (len(words) > 1 and known_line(words) and not find_activity(words)):
+        note("thinking about what you're doing")
+        if words[0] in ("yes", "no"):
+            answer = ""
+        return activity_reply(second, answer, mine)
+
+    just_asked = bool(said) and bool(doing_question.search(said[-1]))
+    now = re.match(r"(i am |just |still |about to |currently )*(\w+ing)\b", " ".join(words))
+    if not just_asked and not (now and words[0] in ("i", "just", "still", "about", "currently") and now[2] not in ("going", "feeling", "doing", "getting", "trying", "losing", "thinking", "nothing", "something", "having")):
+        return None
+    if "driving" in words:
+        said.append("then put the phone down, i'll be here when you get there")
+        return said[-1]
+    found = find_activity(words)
+    # "eating eggs" already says what, so he skips that question
+    verb = next((word for word in words if word in doing_verbs), "")
+    if verb:
+        thing = re.split(r" (?:for|with|at|in|on|and then|rn|right now)\b", " ".join(words).split(verb, 1)[1].strip() + " ")[0].strip()
+        plain_thing = re.sub(r"^(a|an|the|some|my) ", "", thing)
+        first = find_activity([verb]) or {"having": activities[3], "drinking": activities[3], "playing": activities[6], "making": activities[4]}.get(verb)
+        if first and thing and plain_thing not in not_specific and (verb == "coding" or not any(set(plain_thing.split()) & activity[0] for activity in activities)):
+            note("thinking about what you're doing")
+            return activity_reply(first[2], thing, mine)
+    if not found and just_asked and len(words) < 4:
+        thing = look_up(" ".join(words))
+        if thing and thing[1] == "f":
+            found = activities[3]
+            note("thinking about what you're doing")
+            return activity_reply(found[2], " ".join(words), mine)
+    going = re.search(r"\bgoing to ((?:the |my |a )\w+)$", answer)
+    if not found and going and just_asked:
+        found = next(activity for activity in activities if "park" in activity[0])
+    if not found:
+        return None
+    note("thinking about what you're doing")
+    if going and "where are you headed" in found[1]:
+        return activity_reply(found[2], going[1], mine)
+    stark["doing"] = found[2]
+    said.append(found[1])
+    if mine:
+        *start, end = found[1].split(", ")
+        return ". ".join(filter(None, [", ".join(start), mine, end]))
+    return found[1]
+
 # ---------- Switching models ----------
 
 def switch_model(text):
@@ -3772,7 +3931,7 @@ def switch_model(text):
         return f"i'm already on model {new}"
     saved["model"] = new
     save_memory()
-    stark.update(topic="", asked=0, waiting=None)
+    stark.update(doing="", closer="", topic="", asked=0, waiting=None)
     if new == "stark":
         said.append("so what are you into these days")
         return "model stark online. i talk more, i stay on topic and i remember what you tell me. so what are you into these days"
