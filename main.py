@@ -3624,12 +3624,11 @@ def stark_respond(text):
         said.append(mine)
         return f"{mine}. what about you?"
 
-    # You're just saying hi, so he says hi back and asks again
-    if waiting and set(statement) <= {"hi", "hey", "hello", "jarvis", "there", "good", "morning", "afternoon", "evening"} and set(statement) & {"hi", "hey", "hello", "morning", "afternoon", "evening"}:
-        stark["waiting"] = waiting
-        said.append(waiting[0] + "?")
-        again = said[-1] if waiting[1] or waiting[2] else said[-1].split(", ")[-1]
-        return " ".join(filter(None, ["hey", saved["name"]])) + f"! {mine + '. ' if mine else ''}{again}"
+    # You're just saying hi, so he drops his question and says hi back
+    greetings = {"hi", "hey", "hello", "morning", "afternoon", "evening"}
+    if waiting and not asked_back and set(statement) & greetings and set(statement) <= greetings | {"jarvis", "there", "good"}:
+        stark["topic"] = ""
+        return respond(text)
     # Or bye, or telling him to stop
     if waiting and " ".join(statement) in ("bye", "goodbye", "good night", "see you later", "see you tomorrow", "stop", "wait", "never mind", "shut up", "leave me alone", "i will be right back"):
         stark["topic"] = ""
@@ -3655,7 +3654,7 @@ def stark_respond(text):
         elif " ".join(statement) in ("me too", "same", "same here"):
             reaction = "great minds think alike"
         elif " ".join(statement) in small_words - {"yes", "no"}:
-            reaction = pick(["ha", "okay okay", "right"])
+            reaction = "glad to hear it" if statement[-1] in ("good", "great", "awesome") else pick(["ha", "okay okay", "right"])
         elif statement[0] == "yes":
             reaction = pick(yes_reactions)
         elif statement[0] in ("no", "none", "nothing", "nobody") or " ".join(statement).startswith(("not ", "i do not")):
@@ -3834,16 +3833,6 @@ else:
     slow_print("(say \"model stark\" to try my new model)")
 if saved["name"]:
     slow_print(f"Welcome back, {saved['name']}!")
-
-# Stark brings up something you told him last time
-if saved["model"] == "stark":
-    old_facts = [(name, ask[2].format(saved["facts"][ask[1]])) for name, info in topics.items() for ask in info["ask"] if ask[1] in saved["facts"]]
-    if old_facts:
-        name, check_in = random.choice(old_facts)
-        stark.update(topic=name, asked=1, waiting=(check_in, "", ""))
-        stark["used"].append(check_in)
-        said.append(check_in + "?")
-        slow_print(polish(check_in + "?"))
 
 while True:
     user_input = input("\n>...").strip()
