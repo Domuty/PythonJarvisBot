@@ -83,6 +83,9 @@ function runInBrowser() {
   const worker = new Worker("worker.js", { type: "module" });
   worker.onmessage = ({ data }) => {
     if (data.print) print(data.print);
+    if (data.save) {
+      try { localStorage.setItem("jarvis-memory", data.save); } catch {}
+    }
     if (data.read) { waiting = true; deliver(); }
     if (data.done) input.hidden = true;
   };
@@ -90,7 +93,9 @@ function runInBrowser() {
     print(`\nCouldn't start Python: ${e.message || "worker.js did not load"}\n`);
     input.hidden = true;
   };
-  worker.postMessage(shared);
+  let memory = null;
+  try { memory = localStorage.getItem("jarvis-memory"); } catch {}
+  worker.postMessage({ shared, memory });
 }
 
 // Run main.py as soon as the page opens; refresh to run it again

@@ -1,4 +1,6 @@
-import time, random
+import time, random, re, json
+from datetime import datetime
+from difflib import get_close_matches
 from itertools import combinations
 
 # One message per line, with a blank line between conversations
@@ -341,15 +343,10 @@ i already am
 yay
 friends it is
 
-do you remember me
-only until you refresh the page
-that's sad
-yeah, but every chat feels new
-
 can you learn
-yes, if someone adds more lines for me
-i will add some
-i can't wait
+yes, when i don't know something, you can teach me
+that's cool
+try asking me something weird
 
 what do you want to talk about
 how about games, music or food
@@ -490,21 +487,6 @@ that's not funny
 tough crowd
 try again
 okay, what's brown and sticky, a stick
-
-what time is it
-i don't have a clock, but there's one on your screen
-oh yeah
-it's hiding in the corner
-
-what day is it
-i can't check, but i hope it's a good one
-me too
-then let's make it one
-
-what's the date today
-i'm not sure, i lose track of time in here
-okay
-your device will know
 
 is it going to rain
 i can't see outside, are there clouds
@@ -835,11 +817,6 @@ i pick scissors
 rock beats scissors, i win
 no fair
 best two out of three
-
-flip a coin
-it landed on heads
-i picked tails
-better luck next time
 
 pick a number
 i pick forty two
@@ -1896,19 +1873,9 @@ good answer
 i try to keep it simple
 
 can you keep a secret
-yes, i forget everything when you refresh
+yes, i never tell anyone
 perfect
 so what's the secret
-
-what's two plus two
-four, that one i know
-good job
-thanks, i studied
-
-what's one plus one
-two, easy
-do a harder one
-let's not get carried away
 
 what's the capital of france
 paris
@@ -2286,18 +2253,41 @@ cheese
 simple and perfect
 """
 
-messages = []
+messages = []        # everything you typed
+said = []            # everything Jarvis said
 memory = []
 word_counts = {}
 message_counts = {}  # how many messages each word has been in
 pair_counts = {}     # how many messages each pair of words has shared
+line_counts = {}     # how many times each word is in the lines he learned
 replies = []         # (the line before, words in a line, the line after)
-last_reply = ""      # the last thing Jarvis said
+recent = []          # the words from your last few messages
+question = ""        # what Jarvis is waiting to be taught an answer to
 
-# Words that mean the same thing
+# Things Jarvis keeps after you close him
+MEMORY_FILE = "memory.json"
+saved = {"name": "", "learned": []}
+
+# Slang and words that mean the same thing
 same_words = {
     "yeah": "yes", "yep": "yes", "yup": "yes", "sure": "yes", "ok": "yes", "okay": "yes",
     "nope": "no", "nah": "no",
+    "u": "you", "ur": "your", "r": "are", "y": "why", "n": "and",
+    "whats": "what is", "wats": "what is", "wat": "what", "whos": "who is", "hows": "how is",
+    "wheres": "where is", "im": "i am", "ive": "i have", "its": "it is",
+    "thats": "that is", "dont": "do not", "cant": "can not", "didnt": "did not",
+    "doesnt": "does not", "isnt": "is not", "wont": "will not", "ill": "i will",
+    "wanna": "want to", "gonna": "going to", "gotta": "have to", "lemme": "let me",
+    "idk": "i do not know", "idc": "i do not care", "thx": "thanks", "ty": "thanks",
+    "pls": "please", "plz": "please", "sup": "what is up", "yo": "hi", "hiya": "hi",
+    "brb": "i will be right back", "gn": "good night", "gm": "good morning",
+    "cya": "see you later", "ttyl": "see you later", "hw": "homework", "tmr": "tomorrow",
+    "fav": "favorite", "favourite": "favorite", "colour": "color", "lmao": "lol", "hahaha": "haha",
+    "glad": "happy", "joyful": "happy", "unhappy": "sad", "upset": "sad", "depressed": "sad",
+    "furious": "angry", "exhausted": "tired", "afraid": "scared", "frightened": "scared",
+    "mother": "mom", "mum": "mom", "father": "dad", "buddy": "friend", "pal": "friend",
+    "puppy": "dog", "doggy": "dog", "kitten": "cat", "kitty": "cat", "hilarious": "funny",
+    "film": "movie", "films": "movies", "songs": "music",
 }
 
 def slow_print(text, delay=0.02):
@@ -2309,7 +2299,18 @@ def slow_print(text, delay=0.02):
 def clean(text):
     text = text.lower().replace("'", "").replace("’", "")
     words = [word.strip(".,!?\"") for word in text.split()]
-    return [same_words.get(word, word) for word in words if word]
+    return " ".join(same_words.get(word, word) for word in words).split()
+
+# Swap a misspelled word for the closest word Jarvis knows
+def fix_typos(words):
+    fixed = []
+    for word in words:
+        if word not in known_words and len(word) > 3 and word.isalpha():
+            options = [known for known in known_words if known[0] == word[0]]
+            swapped = [known for known in options if sorted(known) == sorted(word)]  # paly -> play
+            word = (swapped or get_close_matches(word, options, 1, 0.82) or [word])[0]
+        fixed.append(word)
+    return fixed
 
 def remember(words):
     for word in words:
@@ -2335,14 +2336,139 @@ def learn(text):
         lines = chat.split("\n")
         for line in lines:
             remember(clean(line))
+            for word in clean(line):
+                line_counts[word] = line_counts.get(word, 0) + 1
         for before, line, after in zip([None] + lines, lines, lines[1:]):
             replies.append((before, set(clean(line)), after))
 
-# 0 = nothing in common, 1 = same words. Rare words matter more
+# ---------- Saving ----------
+
+def load_memory():
+    try:
+        with open(MEMORY_FILE, encoding="utf-8") as file:
+            saved.update(json.load(file))
+    except (OSError, ValueError):
+        pass  # nothing saved yet
+    for asked, answer in saved["learned"]:
+        learn(asked + "\n" + answer)
+
+def save_memory():
+    with open(MEMORY_FILE, "w", encoding="utf-8") as file:
+        json.dump(saved, file)
+
+def unlearn(asked):
+    words = set(clean(asked))
+    saved["learned"] = [pair for pair in saved["learned"] if set(clean(pair[0])) != words]
+    replies[:] = [r for r in replies if r[0] is not None or r[1] != words]
+
+def teach(asked, answer):
+    unlearn(asked)
+    saved["learned"].append([asked, answer])
+    save_memory()
+    learn(asked + "\n" + answer)
+
+# ---------- Skills: each one returns an answer, or None if it doesn't fit ----------
+
+def safety_skill(text):
+    if re.search(r"\b(kill(ing)? myself|(want|wanna|going|gonna)( to)? die|suicid\w*|hurt(ing)? myself|end my life|kms)\b", text):
+        return "i'm really sorry you're hurting, please tell someone you trust right now, or call or text 988 in the us"
+
+def name_skill(text):
+    asked_name = bool(said) and said[-1] == "my name is jarvis, what's yours"
+    found = re.search(r"\bmy name(?: is|'?s) ([a-z]+)", text)
+    if not found and asked_name:
+        found = re.fullmatch(r"(?:i'?m |i am |it'?s |mine is )?([a-z]+)[.!]*", text)
+    if found and found[1] not in ("no", "yes", "not", "why", "what", "nothing", "idk", "ok", "okay", "cool", "nice"):
+        saved["name"] = found[1].capitalize()
+        save_memory()
+        return f"nice to meet you {saved['name']}, i'll remember that"
+
+    if re.search(r"\b(what'?s|what is|know|remember|say) my name\b|\bwho am i\b|\bremember me\b", text):
+        if saved["name"]:
+            return f"of course, you're {saved['name']}"
+        return "i don't know your name yet, just say \"my name is\" and then your name"
+
+def time_skill(text):
+    now = datetime.now()
+    if re.search(r"\bwhat time is it\b|\b(what'?s|what is|tell me) the time\b", text):
+        return "it's " + now.strftime("%I:%M %p").lstrip("0").lower()
+    if re.search(r"\bwhat (day|year) is it\b|\bwhat day is today\b|\b(what'?s|what is) (the|today'?s) (date|day)\b", text):
+        return f"it's {now:%A}, {now:%B} {now.day}, {now.year}"
+
+numbers = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split()
+math_words = {"plus": "+", "minus": "-", "times": "*", "multiplied by": "*", "divided by": "/", "over": "/", "x": "*"}
+
+def math_skill(text):
+    text = re.sub(r"^(hey |jarvis |so )*(what'?s|what is|whats|calculate|solve|how much is)\b", "", text)
+    for number, word in enumerate(numbers):
+        text = re.sub(rf"\b{word}\b", str(number), text)
+    for word, symbol in math_words.items():
+        text = re.sub(rf"(?<=[\d) ]){word}(?=[\d( ])", symbol, text)
+    text = text.strip(" ?=.!").replace(" ", "")
+
+    # Only numbers and + - * / ( ) get through, so eval is safe here
+    if len(text) > 60 or "**" in text or "//" in text or not re.fullmatch(r"[\d.+\-*/()]*\d[)]*[+\-*/][\d.+\-*/()]+", text):
+        return None
+    try:
+        answer = eval(text)
+    except ZeroDivisionError:
+        return "you can't divide by zero, even i know that"
+    except Exception:
+        return None
+    if answer == int(answer):
+        answer = int(answer)
+    return f"that's {round(answer, 4)}"
+
+def luck_skill(text):
+    if re.search(r"\b(flip|toss) a coin\b|\bcoin flip\b", text):
+        return "it landed on " + random.choice(["heads", "tails"])
+    if re.search(r"\broll (a |the )?(dice|die)\b", text):
+        return f"you rolled a {random.randint(1, 6)}"
+
+def forget_skill(text):
+    if re.fullmatch(r"forget everything[.!]*", text):
+        for asked, answer in list(saved["learned"]):
+            unlearn(asked)
+        saved["name"] = ""
+        save_memory()
+        return "okay, i forgot your name and everything you taught me"
+    if re.fullmatch(r"forget (that|it)[.!]*", text) and saved["learned"]:
+        asked = saved["learned"][-1][0]
+        unlearn(asked)
+        save_memory()
+        return f"okay, i forgot what to say to \"{asked}\""
+
+skills = [safety_skill, forget_skill, name_skill, time_skill, math_skill, luck_skill]
+
+def use_skills(text):
+    text = text.lower().replace("’", "'").strip()
+    for skill in skills:
+        answer = skill(text)
+        if answer:
+            return answer
+
+# ---------- Finding a reply ----------
+
+# Rare words matter more
+def weight(word):
+    return 1 / line_counts.get(word, 1)
+
+# 0 = nothing in common, 1 = same words
 def similarity(words1, words2):
-    shared = sum(1 / word_counts[word] for word in words1 & words2)
-    total = sum(1 / word_counts[word] for word in words1 | words2)
+    shared = sum(weight(word) for word in words1 & words2)
+    total = sum(weight(word) for word in words1 | words2)
     return shared / total
+
+# 0 = off topic, 1 = exactly what you've been talking about
+def on_topic(words):
+    topic = {word for message in recent for word in message}
+    if not topic:
+        return 0
+    score = 0
+    for word in words:
+        closest = max(2.0 if word == other else relation(word, other) for other in topic)
+        score += closest / 2 * weight(word)
+    return score / sum(weight(word) for word in words)
 
 # Find the most similar line and answer with what came after it
 def get_reply(words):
@@ -2352,31 +2478,64 @@ def get_reply(words):
         score = similarity(set(words), line_words)
         if score < 0.2:  # raise this to make Jarvis pickier
             continue
-        if before == last_reply:
+        if said and before == said[-1]:
             score += 1    # this line answers what Jarvis just said
+        elif before in said[-3:]:
+            score += 0.3  # this line answers something he said a moment ago
         elif before is not None:
             score -= 0.1  # this line is from the middle of another chat
+        score += 0.1 * on_topic(line_words)
         if score > best_score:
             best_score = score
             best_replies = [after]
         elif score == best_score:
             best_replies.append(after)
     if not best_replies:
-        return "I don't know about that yet."
-    return random.choice(best_replies)
+        return None
+    # Try not to repeat himself
+    fresh = [reply for reply in best_replies if reply not in said[-6:]]
+    return random.choice(fresh or best_replies)
+
+def respond(text):
+    global question
+    asked, question = question, ""
+
+    reply = use_skills(text)
+    if reply:
+        remember(clean(text))
+        return reply
+
+    # Jarvis just asked what he should have said
+    if asked and not text.endswith("?"):
+        if re.fullmatch(r"(skip|no|nope|nah|nothing|never ?mind|idk|i don'?t know)[.!]*", text.lower().replace("’", "'")):
+            return "okay, no problem"
+        teach(asked, text)
+        return "got it, i'll remember that. say \"forget that\" if it was a mistake"
+
+    words = fix_typos(clean(text))
+    remember(words)
+    reply = get_reply(words)
+    recent.append(words)
+    del recent[:-3]
+    if not reply:
+        question = text
+        return "I don't know about that yet. what should i say to that? (or type skip)"
+    return reply
 
 learn(conversations)
+known_words = set(word_counts)
+load_memory()
+known_words.update(word_counts)
 
 slow_print("Hi, I'm Jarvis Model 1.22, I am a Simple Chatbot who is currently not fully developed but I'll do my best\nHow can I help you today?")
+if saved["name"]:
+    slow_print(f"Welcome back, {saved['name']}!")
 
 while True:
-    user_input = input("\n>...")
-    messages.append(user_input)
-
-    user_input = clean(user_input)
-    if not user_input:
+    user_input = input("\n>...").strip()
+    if not clean(user_input):
         continue
 
-    remember(user_input)
-    last_reply = get_reply(user_input)
-    slow_print(last_reply)
+    messages.append(user_input)
+    said.append(respond(user_input))
+    slow_print(said[-1])

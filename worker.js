@@ -17,7 +17,7 @@ except BaseException as e:
     traceback.print_exception(type(e), e, tb)
 `;
 
-onmessage = async ({ data: shared }) => {
+onmessage = async ({ data: { shared, memory } }) => {
   const size = new Int32Array(shared, 0, 1);
   const bytes = new Uint8Array(shared, 4);
   const decoder = new TextDecoder();
@@ -37,12 +37,21 @@ onmessage = async ({ data: shared }) => {
     };
   }
 
+  // What Jarvis writes to memory.json is kept by the page in this browser
+  let py;
+  const save = () => {
+    if (!py.FS.analyzePath("memory.json").exists) return;
+    const now = py.FS.readFile("memory.json", { encoding: "utf8" });
+    if (now !== memory) postMessage({ save: (memory = now) });
+  };
+
   try {
     const { loadPyodide } = await import("./pyodide/pyodide.mjs");
-    const [py, res] = await Promise.all([
+    const [loaded, res] = await Promise.all([
       loadPyodide({ packageBaseUrl: PACKAGES }),
       fetch("main.py", { cache: "no-store" }),
     ]);
+    py = loaded;
     if (!res.ok) throw new Error("main.py not found");
     const code = await res.text();
 
@@ -51,6 +60,7 @@ onmessage = async ({ data: shared }) => {
     // input(): ask the page for a line, then sleep until it arrives
     py.setStdin({
       stdin() {
+        save();
         Atomics.store(size, 0, 0);
         postMessage({ read: true });
         Atomics.wait(size, 0, 0);
@@ -59,9 +69,11 @@ onmessage = async ({ data: shared }) => {
     });
 
     py.FS.writeFile("main.py", code);
+    if (memory) py.FS.writeFile("memory.json", memory);
     // Broken syntax is reported by the runner below, so ignore it here
     await py.loadPackagesFromImports(code, { messageCallback() {} }).catch(() => {});
     py.runPython(RUNNER);
+    save();
   } catch (e) {
     print(`\nCouldn't start Python: ${e}\n`);
   }
