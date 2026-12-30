@@ -1,9 +1,9 @@
 import time, random
 from itertools import combinations
 
-messages = []     # every full message
-memory = []       # every word that has been said
-word_counts = {}  # how many times each word has been said
+messages = []
+memory = []
+word_counts = {}
 message_counts = {}  # how many messages each word has been in
 pair_counts = {}     # how many messages each pair of words has shared
 
@@ -24,15 +24,15 @@ def remember(words):
     for pair in combinations(unique_words, 2):
         pair_counts[pair] = pair_counts.get(pair, 0) + 1
 
+# 0.00 = never in the same message, 2.00 = always in the same message
 def relation(word1, word2):
-    """0.00 = never in the same message, 2.00 = always in the same message"""
     together = pair_counts.get(tuple(sorted([word1, word2])), 0)
     if together == 0:
         return 0.0
     return 4 * together / (message_counts[word1] + message_counts[word2])
 
+# Shows the strongest relations for the words that were just said
 def show_relations(words, limit=10):
-    """Show the strongest relations for the words that were just said"""
     pairs = [pair for pair in pair_counts if pair[0] in words or pair[1] in words]
     pairs.sort(key=lambda pair: relation(*pair), reverse=True)
     for word1, word2 in pairs[:limit]:
@@ -48,10 +48,6 @@ while True:
     user_input = user_input.split()
     user_input = [word.strip(".,!?\"") for word in user_input]
     user_input = [word for word in user_input if word]
-
-    if user_input == ["bye"]:
-        slow_print("Goodbye!")
-        break
 
     remember(user_input)
 
