@@ -193,7 +193,7 @@ def get_reply(words):
 
 learn(conversations)
 
-slow_print("Hi, I'm Jarvis Model 1.01, I am a Simple Chatbot who is currently not fully developed but I'll do my best\nHow can I help you today?")
+slow_print("Hi, I'm Jarvis Model 1.22, I am a Simple Chatbot who is currently not fully developed but I'll do my best\nHow can I help you today?")
 
 while True:
     user_input = input("\n>...")
