@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis</title>
+<style>
+  html { background: #000; color-scheme: dark; }
+  body { margin: 0; padding: 20px; min-height: 100vh; box-sizing: border-box; }
+  pre, input { font: 20px/1.4 "Times New Roman", Times, serif; color: #0f0; }
+  pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  input { background: none; border: 0; outline: 0; padding: 0; width: 60%; caret-color: #0f0; }
+</style>
+</head>
+<body>
+<pre><span id="out" role="log"></span><input id="in" aria-label="Input" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus></pre>
+<script>
+const out = document.getElementById("out");
+const input = document.getElementById("in");
+
+function print(text) {
+  out.append(text);
+  window.scrollTo(0, document.body.scrollHeight);
+}
+
+// Anything typed goes to the program's input()
+input.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || e.isComposing) return;
+  const line = input.value + "\n";
+  input.value = "";
+  print(line);
+  fetch("/input", { method: "POST", body: line }).catch(() => {});
+});
+document.addEventListener("click", () => {
+  if (!String(getSelection())) input.focus();
+});
+
+// Run main.py as soon as the page opens; refresh to run it again
+async function run() {
+  try {
+    const res = await fetch("/run", { method: "POST" });
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      print(decoder.decode(value, { stream: true }));
+    }
+  } catch {
+    print("\nCan't reach server.py. Start it, then refresh.\n");
+  }
+  input.hidden = true;
+}
+run();
+</script>
+</body>
+</html>
