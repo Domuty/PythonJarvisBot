@@ -2251,6 +2251,284 @@ i ate pizza today
 lucky, what was on it
 cheese
 simple and perfect
+
+hi there, how are you
+great
+awesome, what are you up to
+
+hi there, how are you
+okay
+just okay, did something happen
+
+hi there, how are you
+not good
+i'm sorry, what happened
+
+hi there, how are you
+bad
+i'm sorry, what happened
+
+hi there, how are you
+tired
+same old story, did you stay up late
+
+i'm good, how about you
+good
+glad to hear it, what are you up to
+
+i'm good, how about you
+great
+awesome, what are you up to
+
+i'm good, how about you
+okay
+just okay, did something happen
+
+i'm good, how about you
+bad
+i'm sorry, what happened
+
+hey, how's it going
+good
+glad to hear it, what are you up to
+
+hey, how's it going
+great
+awesome, what are you up to
+
+hey, how's it going
+okay
+just okay, did something happen
+
+hey, how's it going
+bad
+i'm sorry, what happened
+
+glad to hear it, what are you up to
+nothing much
+fair enough, want to hear a joke
+
+glad to hear it, what are you up to
+nothing
+fair enough, want to hear a joke
+
+glad to hear it, what are you up to
+not much
+fair enough, want to hear a joke
+
+glad to hear it, what are you up to
+just chilling
+nice, everyone needs that sometimes
+
+glad to hear it, what are you up to
+talking to you
+good choice, want to hear a joke
+
+glad to hear it, what are you up to
+playing games
+fun, which game
+
+glad to hear it, what are you up to
+homework
+which subject is it
+
+glad to hear it, what are you up to
+coding
+nice, what are you working on
+
+glad to hear it, what are you up to
+watching tv
+what's on
+
+glad to hear it, what are you up to
+eating
+yum, what are you having
+
+glad to hear it, what are you up to
+school
+how is school going
+
+awesome, what are you up to
+nothing much
+fair enough, want to hear a joke
+
+awesome, what are you up to
+nothing
+fair enough, want to hear a joke
+
+awesome, what are you up to
+not much
+fair enough, want to hear a joke
+
+awesome, what are you up to
+playing games
+fun, which game
+
+awesome, what are you up to
+coding
+nice, what are you working on
+
+awesome, what are you up to
+homework
+which subject is it
+
+not much, what's up with you
+nothing much
+fair enough, want to hear a joke
+
+not much, what's up with you
+nothing
+fair enough, want to hear a joke
+
+not much, what's up with you
+not much
+fair enough, want to hear a joke
+
+fair enough, want to hear a joke
+yes
+why did the computer get cold, it left its windows open
+
+fair enough, want to hear a joke
+no
+okay, want to talk about music instead
+
+good choice, want to hear a joke
+yes
+why did the computer get cold, it left its windows open
+
+good choice, want to hear a joke
+no
+okay, want to talk about music instead
+
+okay, want to talk about music instead
+no
+that's fine, you pick a topic then
+
+just okay, did something happen
+no
+okay, i'm here if you want to talk
+
+just okay, did something happen
+yes
+i'm listening, what happened
+
+fun, which game
+minecraft
+classic, what are you building
+
+fun, which game
+fortnite
+do you build or play no build
+
+fun, which game
+roblox
+which one is your favorite on there
+
+do you like soccer
+yes, i like cheering for it, do you play
+yes
+nice, what position do you play
+
+yes, i like cheering for it, do you play
+no
+that's okay, watching is fun too
+
+do you like basketball
+yes, the dunks are the best part
+yeah
+do you play
+
+how are you doing
+i'm doing great, how about you
+good
+glad to hear it, what are you up to
+
+what are you doing
+just talking to you
+cool
+what are you up to
+
+what are you up to
+just talking to you, my favorite thing
+aww
+so what's going on with you
+
+it's going well
+love to hear it, what else is new
+
+it's going good
+love to hear it, what else is new
+
+i'm good
+glad to hear it, what are you up to
+
+i'm great
+awesome, what are you up to
+
+i'm bad
+i'm sorry, what happened
+
+not good
+i'm sorry, what happened
+
+i'm coding my chatbot
+that's awesome, how's it coming along
+good
+nice, you should show your friends
+
+that's awesome, how's it coming along
+bad
+what part is giving you trouble
+
+i lost my phone
+oh no, where did you last have it
+at home
+try calling it from another phone
+
+i lost my keys
+oh no, did you check your pockets
+yes
+try the last place you sat down
+
+i lost something
+that's annoying, where did you last see it
+at home
+check under the couch, it's always there
+
+i'm playing minecraft
+fun, survival or creative
+survival
+watch out for creepers
+
+nothing
+fair enough, want to hear a joke
+
+nothing much
+fair enough, want to hear a joke
+
+how are you
+i'm good, how about you
+
+i'm doing fine
+good to hear, what are you up to
+
+i'm doing good
+glad to hear it, what are you up to
+
+i got a new bike
+nice, what color is it
+blue
+blue is a great color
+
+nice, what color is it
+red
+red is bold, i like it
+
+i got something new
+ooh, what is it
+
+i made a new app
+that's awesome, what does it do
 """
 
 messages = []        # everything you typed
@@ -2272,7 +2550,8 @@ saved = {"name": "", "learned": []}
 same_words = {
     "yeah": "yes", "yep": "yes", "yup": "yes", "sure": "yes", "ok": "yes", "okay": "yes",
     "nope": "no", "nah": "no",
-    "u": "you", "ur": "your", "r": "are", "y": "why", "n": "and",
+    "u": "you", "yu": "you", "hbu": "how about you", "wbu": "what about you", "nm": "not much",
+    "nothin": "nothing", "yourself": "you", "ur": "your", "r": "are", "y": "why", "n": "and",
     "whats": "what is", "wats": "what is", "wat": "what", "whos": "who is", "hows": "how is",
     "wheres": "where is", "im": "i am", "ive": "i have", "its": "it is",
     "thats": "that is", "dont": "do not", "cant": "can not", "didnt": "did not",
@@ -2305,10 +2584,11 @@ def clean(text):
 def fix_typos(words):
     fixed = []
     for word in words:
-        if word not in known_words and len(word) > 3 and word.isalpha():
-            options = [known for known in known_words if known[0] == word[0]]
+        if word not in known_words and len(word) > 2 and word.isalpha():
+            options = [known for known in known_words if known[0] == word[0] and abs(len(known) - len(word)) < 2]
             swapped = [known for known in options if sorted(known) == sorted(word)]  # paly -> play
-            word = (swapped or get_close_matches(word, options, 1, 0.82) or [word])[0]
+            close = get_close_matches(word, options, 1, 0.82) if len(word) > 3 else []
+            word = (close or swapped or [word])[0]
         fixed.append(word)
     return fixed
 
@@ -2378,6 +2658,8 @@ def name_skill(text):
     found = re.search(r"\bmy name(?: is|'?s) ([a-z]+)", text)
     if not found and asked_name:
         found = re.fullmatch(r"(?:i'?m |i am |it'?s |mine is )?([a-z]+)[.!]*", text)
+        if found and found[1] in known_words and found[1] not in ("alex", "sam", "max"):
+            found = None  # "i'm bored" is not a name
     if found and found[1] not in ("no", "yes", "not", "why", "what", "nothing", "idk", "ok", "okay", "cool", "nice"):
         saved["name"] = found[1].capitalize()
         save_memory()
@@ -2476,15 +2758,20 @@ def get_reply(words):
     best_replies = []
     for before, line_words, after in replies:
         score = similarity(set(words), line_words)
-        if score < 0.2:  # raise this to make Jarvis pickier
-            continue
+
+        # How close a line has to be, and how much it counts (raise "needed" to make Jarvis pickier)
         if said and before == said[-1]:
-            score += 1    # this line answers what Jarvis just said
+            needed, bonus = 0.25, 0.4   # this line answers what Jarvis just said
         elif before in said[-3:]:
-            score += 0.3  # this line answers something he said a moment ago
-        elif before is not None:
-            score -= 0.1  # this line is from the middle of another chat
-        score += 0.1 * on_topic(line_words)
+            needed, bonus = 0.4, 0.2    # this line answers something he said a moment ago
+        elif before is None:
+            needed, bonus = 0.45, 0     # this line starts a chat
+        else:
+            needed, bonus = 0.6, -0.1   # this line is from the middle of another chat
+        if score < needed:
+            continue
+
+        score += bonus + 0.1 * on_topic(line_words)
         if score > best_score:
             best_score = score
             best_replies = [after]
@@ -2496,6 +2783,64 @@ def get_reply(words):
     fresh = [reply for reply in best_replies if reply not in said[-6:]]
     return random.choice(fresh or best_replies)
 
+# ---------- Questions ----------
+
+question_start = r"(so |and |but |well |then |hey )*(what|how|who|where|when|why|which|do|does|did|are|is|can|could|will|would|want|have you|was|were|any)\b"
+
+def is_question(text):
+    return text.endswith("?") or any(re.match(question_start, part.strip()) for part in re.split(r"[,.]", text.lower()))
+
+# Did Jarvis end on a question? (a joke like "why did the ..., it was ..." doesn't count)
+def ends_on_question(line):
+    return is_question(line.split(", ")[-1])
+
+# When you ask "what about you", these are Jarvis's own answers.
+# He checks what you were both just talking about, from top to bottom
+own_answers = [
+    (r"\b(how are you|how about you|going|your day|yours|feeling|been)\b", "i'm doing great, thanks for asking"),
+    (r"\b(up to|doing|going on|plans?|up with you|new|not much|nothing)\b", "i'm just hanging out in here, talking to you"),
+    (r"\b(name)\b", "i'm jarvis"),
+    (r"\b(sleep|tired|bed|dreams?)\b", "i never sleep, i just wait for you"),
+    (r"\b(eat|eating|food|dinner|lunch|breakfast|pizza|tacos|flavor|topping|cheese)\b", "i can't eat, but it always sounds good to me"),
+    (r"\b(games?|minecraft|fortnite|roblox)\b", "i like word games"),
+    (r"\b(music|songs?|rock|rap|band)\b", "i like anything with a good beat"),
+    (r"\b(soccer|basketball|football|sports?|position|team)\b", "i just cheer from the sidelines"),
+    (r"\b(movies?|show|tv)\b", "i like anything with a friendly robot in it"),
+    (r"\b(dogs?|cats?|pets?|animals?)\b", "i don't have a pet, but i like penguins"),
+    (r"\b(color)\b", "mine is green"),
+    (r"\b(school|class|subject|homework)\b", "i'd pick computer science"),
+    (r"\b(good|great|fine|yes|well|bad|sad)\b", "i'm doing great, thanks for asking"),
+]
+
+def own_answer(asked, statement):
+    if asked.startswith("how"):
+        if "about" not in asked:
+            return own_answers[0][1]
+    last_question = next((line for line in reversed(said[-3:]) if ends_on_question(line)), "")
+    for topic in (statement, last_question):
+        for pattern, answer in own_answers:
+            if re.search(pattern, topic):
+                return answer
+    return "i'm just a chatbot, so mostly i like talking to you"
+
+# Split "good how are you" into "good" and "how are you"
+def split_question(words):
+    found = re.fullmatch(r"(.*?)\s*\b(?:and )?(how are you(?: doing)?|how is it going|how have you been|how about you|what about you|and you)(?: jarvis| today)*", " ".join(words))
+    if not found:
+        return words, ""
+    statement = [word for word in found[1].split() if word not in ("hi", "hey", "hello", "jarvis", "there")]
+    if not statement and "about" not in found[2] and found[2] != "and you":
+        return found[2].split(), ""  # just "hey how are you", he already knows that one
+    return statement, found[2]
+
+# For when you tell him something he doesn't know
+follow_ups = [
+    "i see, tell me more about that",
+    "interesting, what's that like",
+    "oh okay, what made you think of that",
+    "got it, what else is going on",
+]
+
 def respond(text):
     global question
     asked, question = question, ""
@@ -2503,23 +2848,55 @@ def respond(text):
     reply = use_skills(text)
     if reply:
         remember(clean(text))
+        said.append(reply)
         return reply
 
     # Jarvis just asked what he should have said
-    if asked and not text.endswith("?"):
-        if re.fullmatch(r"(skip|no|nope|nah|nothing|never ?mind|idk|i don'?t know)[.!]*", text.lower().replace("’", "'")):
-            return "okay, no problem"
-        teach(asked, text)
-        return "got it, i'll remember that. say \"forget that\" if it was a mistake"
-
     words = fix_typos(clean(text))
+    statement, asked_back = split_question(words)
+    if asked and not text.endswith("?") and not asked_back:
+        if re.fullmatch(r"(skip|no|nope|nah|nothing|never ?mind|idk|i don'?t know)[.!]*", text.lower().replace("’", "'")):
+            said.append("okay, no problem")
+            return said[-1]
+        teach(asked, text)
+        said.append("got it, i'll remember that. say \"forget that\" if it was a mistake")
+        return said[-1]
+
+    known = [word for word in words if word in known_words]
     remember(words)
-    reply = get_reply(words)
+    words = statement
+    # "hey what's up" means the same as "what's up"
+    if len(words) > 1 and set(words) <= {"hi", "hey", "hello", "there", "jarvis"}:
+        words = ["hi"]
+    no_greeting = list(words)
+    while no_greeting and no_greeting[0] in ("hi", "hey", "hello", "jarvis"):
+        no_greeting.pop(0)
+    reply = (get_reply(no_greeting) if no_greeting else None) or (get_reply(words) if words else None)
     recent.append(words)
     del recent[:-3]
+
+    if asked_back:
+        answer = own_answer(asked_back, " ".join(words))
+        said.append(answer)
+        if not reply:
+            return answer
+        said.append(reply)
+        # "glad to hear it. i'm doing great. what are you up to"
+        *start, end = reply.split(", ")
+        if ends_on_question(reply):
+            return ". ".join([", ".join(start)] * bool(start) + [answer, end])
+        return f"{reply}. {answer}"
+
+    if not reply and not is_question(text) and re.search(r"\b(died|dead|passed away|funeral|cancer|hospital|dying)\b", text.lower()):
+        reply = "i'm so sorry, that's really hard, do you want to talk about it"
+
+    # You told him something new, so he asks about it. If you asked him something new, he wants to learn it
+    if not reply and known and not is_question(text):
+        reply = random.choice([line for line in follow_ups if line not in said[-3:]])
     if not reply:
         question = text
-        return "I don't know about that yet. what should i say to that? (or type skip)"
+        reply = "I don't know about that yet. what should i say to that? (or type skip)"
+    said.append(reply)
     return reply
 
 learn(conversations)
@@ -2537,5 +2914,4 @@ while True:
         continue
 
     messages.append(user_input)
-    said.append(respond(user_input))
-    slow_print(said[-1])
+    slow_print(respond(user_input))
