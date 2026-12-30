@@ -2529,6 +2529,18 @@ ooh, what is it
 
 i made a new app
 that's awesome, what does it do
+
+good
+glad to hear it, what are you up to
+
+pretty good
+glad to hear it, what are you up to
+
+great
+awesome, what are you up to
+
+bad
+i'm sorry, what happened
 """
 
 messages = []        # everything you typed
@@ -2990,7 +3002,7 @@ topic_text = """
 ? what would you add to me if you could add anything=idea for me=do you still want me to have {}
 # space: space moon mars planet planets stars rocket nasa astronaut galaxy alien aliens universe
 + space, yes, finally|good topic, and a very big one|okay, looking up now
-* the light from some stars left before people existed|a day on venus is longer than its year|space is completely silent, which sounds peaceful|there are more stars out there than grains of sand on every beach, by most guesses
+* the light from some stars left before people existed|a day on venus is longer than its year|space is completely silent, and that sounds peaceful|there are more stars out there than grains of sand on every beach, by most guesses
 ? would you go to mars if you couldn't come back
 ? do you think there's life out there
 ? what planet would you visit first=favorite planet=do you still want to visit {}
@@ -3170,6 +3182,12 @@ def facts_skill(text):
         for key in (found[1], "favorite " + found[1], found[1].replace("favorite ", "")):
             if key in saved["facts"]:
                 return f"your {key} is {saved['facts'][key]}. see, i was listening"
+        for name, info in topics.items():
+            for ask, key, recall in info["ask"]:
+                if key and key in (found[1], "favorite " + found[1]):
+                    stark.update(topic=name, waiting=(ask, key))
+                    said.append(ask + "?")
+                    return f"you haven't told me yet. {ask}?"
 
     found = re.fullmatch(r"my (favorite [\w ]+?|best subject|dream car|dog'?s name|cat'?s name|pet'?s name) is ([\w' -]+?)[.!]*", text)
     if found:
