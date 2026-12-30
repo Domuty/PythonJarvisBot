@@ -1,4 +1,5 @@
-import time, random, re, json, unicodedata
+import time, random, re, json, sys, unicodedata
+import urllib.parse, urllib.request
 from datetime import datetime
 from difflib import get_close_matches
 from itertools import combinations
@@ -2969,6 +2970,12 @@ def knowledge_skill(text):
     if country and thing not in ("georgia", "us"):
         return fact(f"{country[0]} is a {country[9]} in {country[2]}. the capital is {country[1]} and they speak {country[5]}")
     meaning = look_up(thing)
+    opinion = re.search(r"\b(best|worst|better|favorite|coolest|you|your|i|me|my)\b", thing)
+    # People and "tell me about" are better from the web, since the dictionary is old
+    if not opinion and (text.startswith(("who", "about", "something about")) or not meaning):
+        reply = web_answer(text, thing)
+        if reply:
+            return reply
     if meaning:
         return describe(meaning)
     # Maybe it's a typo
@@ -2978,6 +2985,123 @@ def knowledge_skill(text):
         if close:
             return describe(look_up(close[0]))
     return None
+
+# ---------- Searching the web: answers from Wikipedia, for anything he doesn't know ----------
+
+WEB_ADDRESS = "https://en.wikipedia.org/w/api.php?"
+web_results = {}   # searches he already did
+more_to_say = []   # the rest of the last page, for "tell me more"
+searched = False   # did he search for this message
+not_for_web = re.compile(r"\b(sex\w*|porn\w*|nudes?|naked|hentai|onlyfans|nsfw|genital\w*|penis\w*|vagina\w*|boobs?|breasts?|masturbat\w*|orgasm\w*|fetish\w*|rape\w*|suicid\w*|self.?harm\w*|anorexi\w*|bulimi\w*)\b", re.I)
+
+# Get a web address, in the browser or with normal Python. Returns "" if it doesn't work
+def get_page(address):
+    try:
+        if sys.platform == "emscripten":
+            from js import XMLHttpRequest
+            request = XMLHttpRequest.new()
+            request.open("GET", address, False)
+            request.timeout = 8000
+            request.send()
+            return request.responseText if request.status == 200 else ""
+        request = urllib.request.Request(address, headers={"User-Agent": "PythonJarvisBot/1.0 (https://github.com/Domuty/PythonJarvisBot)"})
+        with urllib.request.urlopen(request, timeout=8) as page:
+            return page.read().decode("utf-8")
+    except Exception:
+        return ""
+
+def search_web(query):
+    global searched
+    if query in web_results:
+        return web_results[query]
+    # This one shows while he's really waiting
+    for dots in (".", "..", "..."):
+        print(f"\r(searching the web{dots})", end="", flush=True)
+        time.sleep(0.15)
+    searched = True
+    options = {"action": "query", "format": "json", "formatversion": 2, "origin": "*", "generator": "search", "gsrsearch": query, "gsrlimit": 3,
+               "prop": "extracts|pageprops", "ppprop": "disambiguation", "exintro": 1, "explaintext": 1, "exlimit": 3, "redirects": 1}
+    page = get_page(WEB_ADDRESS + urllib.parse.urlencode(options))
+    print("\r" + " " * 24 + "\r", end="", flush=True)
+    try:
+        pages = json.loads(page).get("query", {}).get("pages", [])
+    except (ValueError, AttributeError):
+        return []  # no internet, so he may try again next time
+    pages = [page for page in sorted(pages, key=lambda page: page.get("index", 9)) if page.get("extract") and "disambiguation" not in page.get("pageprops", {})]
+    web_results[query] = pages
+    return pages
+
+# Split a page into sentences, without the (pronunciation) parts
+def sentences(text):
+    before = None
+    while before != text:
+        before = text
+        text = re.sub(r"\s*\([^()]*\)", "", text)
+    text = re.sub(r"\s+([,.;])", r"\1", re.sub(r"\s+", " ", text)).strip()
+    return [part.strip() for part in re.split(r"(?<=[a-z0-9\"'%][a-z0-9\"'%)][.!?])\s+(?=[A-Z0-9\"'])", text) if part.strip()]
+
+small_talk_words = set("a an the is are was were be been do does did can could will would should of in on at to for from by with and or what who when where why how which whose many much long old tall far big it its this that there their they he she his her i you me my your tell about explain define describe search happened".split())
+same_meaning = [{"won", "win", "wins", "winner", "winners", "champion", "champions", "victory", "winning"}, {"made", "make", "makes", "created", "creator", "invented", "invent", "founded", "founder", "developed", "released", "built", "wrote", "written"},
+                {"born", "birthday"}, {"died", "die", "death"}, {"start", "started", "began", "begin", "founded", "released"}]
+
+def key_words(text):
+    return [word for word in re.findall(r"[a-z0-9']+", plain(text)) if word not in small_talk_words]
+
+def web_answer(asked, topic=""):
+    query = topic or " ".join(key_words(asked))
+    if not query or len(query) > 100:
+        return None
+    if not_for_web.search(asked) or not_for_web.search(query):
+        return "i'd rather not look that one up"
+    pages = search_web(query)
+    wanted = [word.removesuffix("'s") for word in key_words(query) if len(word) > 2] or key_words(query)
+    pages = [page for page in pages if any(word.rstrip("s") in plain(page["title"] + " " + page["extract"][:400]) for word in wanted) and not not_for_web.search(page["title"] + page["extract"][:400])]
+    if not pages:
+        return None
+    best = pages[0]
+    lines = sentences(best["extract"])
+    if not lines:
+        return None
+    chosen = 0
+    # "when", "how many" and "who won" need the sentence with the answer, not just the first one
+    kind = re.match(r"(when|what year|how (?:many|much|old|tall|long|far|big|high|fast)|who (?!is\b|was\b|are\b))", plain(asked))
+    if kind:
+        words = set(wanted)
+        verbs = set().union(*(group for group in same_meaning if words & group))
+        def score(line):
+            line_words = set(re.findall(r"[a-z0-9']+", plain(line)))
+            points = len(words & line_words) + (5 if verbs & line_words else 0)
+            if kind[1].startswith("when") or kind[1] == "what year":
+                points += 1.5 if re.search(r"\b1\d{3}\b|\b20\d\d\b", line) else 0
+            elif kind[1].startswith("how"):
+                points += 1.5 if re.search(r"\d", line) else 0
+            return points
+        chosen = max(range(len(lines)), key=lambda number: (score(lines[number]), -number))
+    reply = lines[chosen]
+    if len(reply) > 320:
+        reply = reply[:317].rsplit(" ", 1)[0] + "..."
+    more_to_say[:] = lines[chosen + 1:]
+    # A short first sentence gets the next one too
+    if len(reply) < 90 and more_to_say and len(more_to_say[0]) < 200:
+        reply += " " + more_to_say.pop(0)
+    return fact(reply)
+
+def more_skill(text):
+    if web_results and re.fullmatch(r"(tell me more|more|go on|keep going|continue|what else|and then|more info|say more)( about (it|that|him|her|them))?[.!? ]*", text.lower()):
+        if not more_to_say:
+            return "that's all i found on that one"
+        note("reading more")
+        line = more_to_say.pop(0)
+        return fact(line if len(line) < 400 else line[:397].rsplit(" ", 1)[0] + "...")
+
+skills.insert(1, more_skill)
+
+# Questions about the world, not about you, him or opinions
+def web_question(text):
+    text = re.sub(r"^((hey|hi|ok|okay|so|and|jarvis|yo|well|um|please|can you tell me|could you tell me|tell me|do you know) )+", "", plain(text).strip(" ?.!"))
+    if not re.match(r"(who|what|when|where|which|why|how|whats|whos|wheres|is|are|was|were|did|does|do)\b", text) or len(key_words(text)) < 1:
+        return False
+    return not re.search(r"\b(you|your|yours|yourself|i|im|i'm|me|my|mine|we|us|our|this|that|it|he|she|they|best|worst|better|favorite|coolest|should|wrong|up|new|going|today|tomorrow|tonight|now)\b", text)
 
 # Which topic a word belongs to, so "i like tigers" is about animals even if it isn't on his list
 kind_topics = {"a": "animals", "f": "food", "t": "nature", "l": "travel", "s": "sports", "m": "music", "g": "games", "c": "cars", "x": "space"}
@@ -3155,6 +3279,14 @@ def respond(text):
             return ". ".join([", ".join(start)] * bool(start) + [answer, end])
         return f"{reply}. {answer}"
 
+    # "who is the best player" doesn't have one answer
+    if not reply and is_question(text) and re.search(r"\b(best|worst|better|greatest|goat|coolest)\b", text.lower()) and not re.search(r"\b(you|your)\b", text.lower()):
+        reply = random.choice(["people argue about that one all day, what do you think", "that's a big debate, who or what would you pick", "depends who you ask, what's your pick"])
+
+    # A question he can't answer himself
+    if not reply and web_question(text):
+        reply = web_answer(text)
+
     if not reply and not is_question(text) and re.search(r"\b(died|dead|passed away|funeral|cancer|hospital|dying)\b", text.lower()):
         reply = "i'm so sorry, that's really hard, do you want to talk about it"
 
@@ -3175,18 +3307,28 @@ def respond(text):
 # After a question you can add: =what to call your answer=how he brings it up later=what he says back=his own answer
 # What he says back depends on your answer: word,word:reply|word:reply|*:reply to anything else
 topic_text = """
-# soccer: soccer goalie goalkeeper striker defender midfielder midfield winger penalty fifa messi ronaldo offside
+# soccer: soccer goalie goalkeeper striker defender midfielder midfield winger penalty fifa messi ronaldo offside mbappe neymar haaland ronaldinho maradona pele salah yamal bellingham modric zidane neuer psg barcelona barca madrid liverpool arsenal chelsea tottenham bayern dortmund juventus dribbling freekick
 + soccer is the best|okay, now we're talking|a soccer person, i knew i liked you
-* it takes a wild amount of stamina, ninety minutes is a long time to run|i'd be a terrible goalie, i have no arms|one good pass can change a whole game|penalty kicks look easy until it's your turn|the best players look up before they even get the ball|a tired defender makes the best highlight videos, for the other team|soccer is the most watched sport in the world
+* it takes a wild amount of stamina, ninety minutes is a long time to run|i'd be a terrible goalie, i have no arms|one good pass can change a whole game|penalty kicks look easy until it's your turn|the best players look up before they even get the ball|a tired defender makes the best highlight videos, for the other team|soccer is the most watched sport in the world|the first touch decides everything that happens after it|the best passes go where somebody is about to be|a goalie can have a perfect game and only get remembered for one mistake|corners look like chaos, but somebody planned that|good players run a lot, great players know when not to|headers are mostly timing|a one goal lead is the most stressful score there is|small sided games make your feet so much quicker
 ? what position do you play=position=how's life as a {}=goalie,goalkeeper,keeper:that takes nerves, everyone remembers the one you let in|striker,forward:so you're the one everybody wants to pass to|defender,defense,back:defenders win games and never get the credit|midfielder,midfield,mid:midfielders run more than anyone on the field|winger,wing:so you must be quick|*:how long have you been playing {}=i'd be on the bench keeping score
-? who's your favorite player=favorite player=is {} still your favorite player=messi:he makes the ball look like it's glued to his foot, what's your favorite goal of his|ronaldo:nobody works harder than him, do you like him more for his headers or his free kicks|*:what do you like most about the way {} plays=i'd go with messi, he makes it look like math
-? what team do you cheer for=soccer team=how is {} doing lately=*:how long have you been a fan of {}=i cheer for whoever is losing, somebody has to
+? who's your favorite player=favorite player=is {} still your favorite player=messi:he makes the ball look like it's glued to his foot, what's your favorite goal of his|ronaldo:nobody works harder than him, do you like him more for his headers or his free kicks|mbappe:he's scary fast, what do you think makes him so hard to stop|neymar:so much flair, what's your favorite trick of his|haaland:he's basically a goal machine, how would you even defend him|ronaldinho:he played like he was having more fun than anybody|pele:three world cups, nobody else has won that many as a player|maradona:the hand of god and the goal of the century, both in the same game|salah:that left foot cutting inside, everybody knows it's coming and it still works|yamal:he was starring on the biggest stage before he was even an adult|bellingham:he does a bit of everything, do you like him more scoring or passing|modric:the outside of the foot passes are ridiculous|zidane:so calm on the ball it looked like slow motion|neuer:he made goalies play like an extra defender|*:what do you like most about the way {} plays=i'd go with messi, he makes it look like math
+? what team do you cheer for=soccer team=how is {} doing lately=psg,paris:the parc des princes gets so loud, who's your favorite player on the team|barcelona,barca:more than a club, right, what's your favorite barca team ever|madrid:they never think they're losing, even when they are, how long have you been a fan|liverpool:the whole stadium singing before kickoff gives people chills, have you ever watched them live|arsenal:the invincibles went a whole league season without losing, hard to beat that|manchester:careful, that city is split in two, are you red or blue|bayern:winning the league is basically a habit for them|dortmund:that yellow wall behind the goal is unreal|juventus:black and white stripes, a classic look|miami:the pink kits are great, do you watch every game|*:how long have you been a fan of {}=i cheer for whoever is losing, somebody has to
 ? do you play on a team or just for fun===team:being on a team makes you better fast, how often do you practice|fun:that's the best reason to play|both:sounds like you never stop playing=no legs, so i just talk about it
 ? do you like playing or watching more===both,too:makes sense, you see the game differently once you play it|playing,play:yeah, nothing beats having the ball yourself|watching,watch:watching is way less tiring too=watching, mostly because i can't leave this page
+? what's the best goal you've ever scored=best goal=do you still think about that goal, {}=*:i can picture it, did anybody get it on video=i've never scored, but i've described a lot of them
+? are you left footed or right footed=strong foot=is your {} foot still doing all the work=left:defenders hate left footed players, nice|right:how's your left coming along|both:that's a superpower, never tell the defenders=neither, no feet
+? what skill are you working on=soccer skill=how's your {} coming along=dribbling,dribble:keep it close and change speed, that beats most people|shooting,shots:laces for power, inside for placement|passing:the good ones make everybody else better|defending,tackling:stay on your feet as long as you can|juggling:what's your record|headers,heading:it's all timing|*:a little every day adds up fast=my typing speed
+? what number do you wear=jersey number=are you still number {}=10:the playmaker's number, no pressure|7:a lot of legends wore that one|9:so you're there to score|1:the goalie's number|*:is there a story behind {}=404, because i can't be found on the field
+? would you rather score the winning goal or save the last penalty===score,scoring,goal:the celebration alone is worth it|save,saving,penalty:then you'd be the hero and the calm one|both:greedy, i like it=save the penalty, i like surprising people
+? do you like the world cup or the champions league more===world:the whole planet stops for it, nothing like it|champions:better teams every year, hard to argue|both:good, that's a lot of soccer=the world cup, everybody gets to join in
+? do you play on grass or turf===grass:nothing beats a good grass field|turf:fast ball, and those little black pellets in your shoes forever|both:so you're ready for anything=neither, i play on a screen
+? have you ever gotten a card===yes:yellow or red|no:clean player, i respect it=no, but i've gotten error messages
+? who's the best player you've ever played with=best teammate=do you still play with {}=*:what makes them so good=you, so far
+? do you get nervous before games===yes:that just means you care, what helps you calm down|no:ice in your veins, nice|little,sometimes:a little is good, it wakes you up=every time somebody hits enter
 # basketball: basketball dunk nba hoop hoops lebron curry rebound
 + basketball, nice|great sport|good taste
 * a last second shot is the best feeling in sports, or so i've read|being tall helps, but quick hands help more|i'd be great at stats and awful at dribbling|free throws are easy until everybody's watching|good defense is mostly just wanting it more
-? who's your favorite basketball player=basketball player=is {} still your favorite basketball player=messi:he makes the ball look like it's glued to his foot, what's your favorite goal of his|ronaldo:nobody works harder than him, do you like him more for his headers or his free kicks|*:what do you like most about the way {} plays=steph curry, i love the math in those shots
+? who's your favorite basketball player=basketball player=is {} still your favorite basketball player=lebron:doing it that well for that long is unreal, what's your favorite dunk of his|curry:he shoots from places nobody else would even try|jordan:six finals and six rings, hard to argue|kobe:that fadeaway still gets shouted at every trash can|shaq:they had to make the hoops stronger because of him|jokic:he passes like he can see behind him|*:what do you like most about the way {} plays=steph curry, i love the math in those shots
 ? are you more of a shooter or a passer=basketball style=are you still more of a {}=shooter,shoot:confidence, i like it|passer,pass:every team needs someone who sees the open player|both:that makes you really hard to guard=a passer, i like helping
 ? do you play with friends===yes:that makes it way more fun|no:playing alone is good practice too=only the ones who type to me
 ? can you dunk yet===yes:okay, now i'm impressed|no:not yet, but keep jumping=not until somebody gives me arms
@@ -3455,6 +3597,13 @@ def find_topic(words):
     best = max(scores, key=scores.get)
     return best if scores[best] else ""
 
+# Repeat a question, without the comment in front of it
+def ask_again(waiting):
+    ask = waiting[0]
+    if ask not in opinions and ends_on_question(ask):
+        ask = ask.split(", ")[-1]
+    return ask.rstrip("?") + "?"
+
 def next_question(name):
     questions = []
     for ask, key, recall, says, own in topics[name]["ask"]:
@@ -3577,7 +3726,7 @@ def stark_respond(text):
         note("thinking")
         remember(clean(text))
         stark["waiting"] = waiting
-        said.append(waiting[0] + "?")
+        said.append(ask_again(waiting))
         return f"{reply}. anyway, {said[-1]}"
     reply = safety_skill(lower) or facts_skill(lower) or use_skills(text)
     if reply:
@@ -3595,7 +3744,7 @@ def stark_respond(text):
             said.append(reply)
             if waiting:  # you asked him something in the middle, so he gets back to it
                 stark["waiting"] = waiting
-                said.append(waiting[0] + "?")
+                said.append(ask_again(waiting))
                 return f"{reply}. anyway, {said[-1]}"
             return reply
     if question:
@@ -4013,6 +4162,11 @@ def define_command(word):
         return describe(found)
     return f"i don't know \"{word}\"" if word else "give me a word, like /define quasar"
 
+def search_command(thing):
+    if not thing:
+        return "tell me what to search, like /search messi"
+    return web_answer(thing, thing) or f"i couldn't find anything about \"{thing}\""
+
 def capital_command(place):
     return (knowledge_skill("capital of " + place) if place else None) or "give me a country or state, like /capital japan"
 
@@ -4069,6 +4223,7 @@ commands = {
     "/joke": ("/joke", "hear a joke", joke_command),
     "/fact": ("/fact", "hear a random fact", fact_command),
     "/define": ("/define quasar", "look up a word", define_command),
+    "/search": ("/search messi", "search the web", search_command),
     "/capital": ("/capital japan", "find a capital city", capital_command),
     "/math": ("/math 12 * 4", "do some math", math_command),
     "/time": ("/time", "what time it is", lambda rest: time_skill("what time is it")),
@@ -4129,7 +4284,8 @@ while True:
 
     messages.append(user_input)
     steps.clear()
+    searched = False
     reply = answer(user_input)
-    if saved["model"] == "stark" and not safety_skill(user_input.lower()):
+    if saved["model"] == "stark" and not searched and not safety_skill(user_input.lower()):
         think()
     slow_print(reply)

@@ -9,6 +9,11 @@ Country facts: "countries" by Mohammed Le Doze, https://github.com/mledoze/count
 
 Elements: the periodictable Python package (public domain)
 
+Web searches: when Jarvis says he's searching the web, the answer comes live from Wikipedia
+  (https://en.wikipedia.org), written by its contributors, under CC BY-SA 4.0:
+  https://creativecommons.org/licenses/by-sa/4.0/
+  Jarvis shortens it to a sentence or two.
+
 ------------------------------------------------------------------------------
 
 WordNet license:
