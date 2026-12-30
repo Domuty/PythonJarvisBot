@@ -1,5 +1,6 @@
 // Runs main.py inside the browser (used on Vercel, where server.py can't run)
-import { loadPyodide } from "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs";
+// Python itself (Pyodide 314.0.8) is in pyodide/; extra packages come from its CDN
+const PACKAGES = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 
 const RUNNER = `
 import sys, traceback
@@ -27,8 +28,9 @@ onmessage = async ({ data: shared }) => {
   };
 
   try {
+    const { loadPyodide } = await import("./pyodide/pyodide.mjs");
     const [py, res] = await Promise.all([
-      loadPyodide(),
+      loadPyodide({ packageBaseUrl: PACKAGES }),
       fetch("main.py", { cache: "no-store" }),
     ]);
     if (!res.ok) throw new Error("main.py not found");
@@ -51,7 +53,7 @@ onmessage = async ({ data: shared }) => {
     await py.loadPackagesFromImports(code, { messageCallback() {} }).catch(() => {});
     py.runPython(RUNNER);
   } catch (e) {
-    print(`\n${e.message}\n`);
+    print(`\nCouldn't start Python: ${e}\n`);
   }
   postMessage({ done: true });
 };

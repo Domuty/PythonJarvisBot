@@ -57,6 +57,11 @@ async function runOnServer() {
 }
 
 function runInBrowser() {
+  if (!window.crossOriginIsolated) {
+    print("Couldn't start Python: this browser is blocking a feature it needs. Try opening the page in Safari or Chrome.\n");
+    input.hidden = true;
+    return;
+  }
   const MAX = 65536;
   const shared = new SharedArrayBuffer(4 + MAX);
   const size = new Int32Array(shared, 0, 1);
@@ -81,8 +86,8 @@ function runInBrowser() {
     if (data.read) { waiting = true; deliver(); }
     if (data.done) input.hidden = true;
   };
-  worker.onerror = () => {
-    print("\nCouldn't load Python. Check your connection and refresh.\n");
+  worker.onerror = (e) => {
+    print(`\nCouldn't start Python: ${e.message || "worker.js did not load"}\n`);
     input.hidden = true;
   };
   worker.postMessage(shared);
