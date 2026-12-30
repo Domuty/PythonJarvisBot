@@ -2917,150 +2917,151 @@ def respond(text):
 # How each topic is written:
 #   # name: words that bring it up
 #   + first thing he says     * something he thinks     ? something he asks
-# A question can save your answer: ? question=what to call it=how he brings it up later
+# After a question you can add: =what to call your answer=how he brings it up later=what he says back
+# What he says back depends on your answer: word,word:reply|word:reply|*:reply to anything else
 topic_text = """
 # soccer: soccer goalie goalkeeper striker defender midfielder midfield winger penalty fifa messi ronaldo offside
 + soccer is the best|okay, now we're talking|a soccer person, i knew i liked you
 * it takes a wild amount of stamina, ninety minutes is a long time to run|i'd be a terrible goalie, i have no arms|one good pass can change a whole game|penalty kicks look easy until it's your turn
-? what position do you play=position=how's life as a {}
-? who's your favorite player=favorite player=is {} still your favorite player
-? what team do you cheer for=soccer team=how is {} doing lately
-? do you play on a team or just for fun
-? do you like playing or watching more
+? what position do you play=position=how's life as a {}=goalie,goalkeeper,keeper:that takes nerves, everyone remembers the one you let in|striker,forward:so you're the one everybody wants to pass to|defender,defense,back:defenders win games and never get the credit|midfielder,midfield,mid:midfielders run more than anyone on the field|winger,wing:so you must be quick|*:how long have you been playing {}
+? who's your favorite player=favorite player=is {} still your favorite player=messi:he makes the ball look like it's glued to his foot, what's your favorite goal of his|ronaldo:nobody works harder than him, do you like him more for his headers or his free kicks|*:what do you like most about the way {} plays
+? what team do you cheer for=soccer team=how is {} doing lately=*:how long have you been a fan of {}
+? do you play on a team or just for fun===team:being on a team makes you better fast, how often do you practice|fun:that's the best reason to play|both:sounds like you never stop playing
+? do you like playing or watching more===both,too:makes sense, you see the game differently once you play it|playing,play:yeah, nothing beats having the ball yourself|watching,watch:watching is way less tiring too
 # basketball: basketball dunk nba hoop hoops lebron curry rebound
 + basketball, nice|great sport|good taste
 * a last second shot is the best feeling in sports, or so i've read|being tall helps, but quick hands help more|i'd be great at stats and awful at dribbling
-? who's your favorite player=basketball player=is {} still your favorite basketball player
-? are you more of a shooter or a passer=basketball style=are you still more of a {}
-? do you play with friends
-? can you dunk yet
+? who's your favorite player=basketball player=is {} still your favorite basketball player=messi:he makes the ball look like it's glued to his foot, what's your favorite goal of his|ronaldo:nobody works harder than him, do you like him more for his headers or his free kicks|*:what do you like most about the way {} plays
+? are you more of a shooter or a passer=basketball style=are you still more of a {}=shooter,shoot:confidence, i like it|passer,pass:every team needs someone who sees the open player|both:that makes you really hard to guard
+? do you play with friends===yes:that makes it way more fun|no:playing alone is good practice too
+? can you dunk yet===yes:okay, now i'm impressed|no:not yet, but keep jumping
 # football: football quarterback touchdown nfl linebacker receiver
 + football, tough sport|nice, big hits and big plays|good pick
 * every play is basically a tiny chess match|quarterbacks have about three seconds to make a decision, that's faster than my typing|i'd get flattened in one play
-? what team do you cheer for=football team=how is {} doing this season
-? do you play or just watch
-? would you rather throw the touchdown or catch it
+? what team do you cheer for=football team=how is {} doing this season=*:how long have you been a fan of {}
+? do you play or just watch===play:that takes guts, what position|watch:smart, all of the fun and none of the bruises|both:so you really know the game
+? would you rather throw the touchdown or catch it===throw:so you want to run the whole show|catch:so you want the crowd to go wild
 # sports: sport sports baseball tennis hockey swimming running skating skateboarding skiing snowboarding golf volleyball gym workout
 + nice, staying active is a good look|sounds like a good time|that's awesome
 * the hardest part is always starting|practice when nobody is watching is what counts|my only exercise is running code
-? how long have you been doing that
-? what's the hardest part about it=hard part=is {} getting any easier
-? do you compete or just do it for fun
-? do you do it alone or with friends
+? how long have you been doing that===*:sticking with it is the hard part, so good job
+? what's the hardest part about it=hard part=is {} getting any easier=*:that gets easier the more you do it
+? do you compete or just do it for fun===compete:so you like a little pressure|fun:that's how you end up sticking with it|both:a good mix
+? do you do it alone or with friends===alone:that takes discipline|friends:it's easier to show up when someone's waiting for you|both:depends on the day, i get that
 # games: game games gaming minecraft fortnite roblox xbox playstation nintendo switch mario zelda pokemon gamer steam
 + a gamer, excellent|okay, you have my full attention|games are the best use of a computer, besides me
 * the best games are easy to start and hard to put down|losing ten times and then winning once somehow makes it all worth it|i technically live inside a computer, so i'm one step away from being an npc|music in games doesn't get enough credit
-? what's your favorite game right now=favorite game=are you still playing {}
-? do you play alone or with friends
-? are you more into building, fighting or exploring=play style=are you still more into {}
-? what's the hardest game you've ever beaten=hardest game=would you ever go back and play {}
-? have you ever thought about making your own game
+? what's your favorite game right now=favorite game=are you still playing {}=minecraft:it never really ends, which is the best part, what are you building|fortnite:do you usually win or just cause chaos|roblox:which one do you play the most on there|*:what makes {} so good
+? do you play alone or with friends===alone:no waiting on anyone, i get it|friends:so who's the best one in the group|both:depends on the mood, fair
+? are you more into building, fighting or exploring=play style=are you still more into {}=building,build:so you like leaving something behind|fighting,fight:so you go straight for the action|exploring,explore:so you want to see what's over the next hill|all,both,everything:so you just want to do it all
+? what's the hardest game you've ever beaten=hardest game=would you ever go back and play {}=*:how long did {} take you
+? have you ever thought about making your own game===yes:what would it be about|no:you should, you'd be surprised how far you'd get
 # music: music song songs rap rock pop jazz band album singer guitar piano drums rapper concert spotify country
 + good music fixes almost anything|nice, music people are my kind of people|now that's a good topic
 * a great song can take you right back to a certain day|the drums are doing more work than anyone admits|i can't hear, but i imagine the bass is nice|some songs only make sense the fifth time you play them
-? what kind of music do you listen to the most=favorite music=are you still listening to a lot of {}
-? who's your favorite artist=favorite artist=have you been listening to {} lately
-? do you play an instrument
-? do you listen while you work or do you need quiet
-? have you ever been to a concert
+? what kind of music do you listen to the most=favorite music=are you still listening to a lot of {}=rap,hip:the wordplay is the best part|rock:good guitar never gets old|pop:pop gets stuck in your head for a reason|country:every song tells a story|jazz:very smooth of you|*:what got you into {}
+? who's your favorite artist=favorite artist=have you been listening to {} lately=*:what song by {} should i start with
+? do you play an instrument===yes:which one|no:if you could pick one up tomorrow, which would it be
+? do you listen while you work or do you need quiet===quiet:so you focus better without words in your ears|listen,work,music:it makes the time go faster|both:depends on the work, makes sense
+? have you ever been to a concert===yes:who did you see|no:who would you want to see first
 # movies: movie movies film show shows netflix cartoon anime series episode marvel actor wars jedi sith lightsaber batman spiderman
 + movie talk, i'm in|good, i love this subject|ooh, nice
 * the villain is usually the most interesting one in the room|a bad ending can ruin a great movie|i always root for the robot, for personal reasons|the best scenes barely have any talking
-? what's your favorite movie or show=favorite movie=would you still watch {} again
-? do you like action, comedy or scary ones=movie type=are you still into {} movies
-? do you watch alone or with people
-? what's a movie everyone loves that you don't=overrated movie=do you still think {} is overrated
+? what's your favorite movie or show=favorite movie=would you still watch {} again=*:what's the best part of {}
+? do you like action, comedy or scary ones=movie type=are you still into {} movies=action:so you want things moving the whole time|comedy,funny:laughing beats everything|scary,horror:you're braver than me|all:so you'll watch anything
+? do you watch alone or with people===alone:nobody talks over the good parts that way|people,friends,family:half the fun is seeing how they react|both:depends on the movie
+? what's a movie everyone loves that you don't=overrated movie=do you still think {} is overrated=*:bold, what's wrong with {}
 # food: food pizza taco tacos burger burgers pasta sushi sandwich hungry eat eating lunch dinner breakfast cook cooking dessert chocolate cheese ice cream chicken steak
 + now i wish i could taste things|excellent choice|you're making a chatbot hungry
 * everything is better with cheese, i'm told|leftovers taste better the next day and nobody can prove otherwise|breakfast for dinner is underrated|the person who cooks shouldn't have to do the dishes
-? what's your favorite food=favorite food=have you had {} lately
-? can you cook
-? sweet or salty, which one wins=snack type=are you still on team {}
-? what's a food you can't stand=worst food=do you still hate {}
-? do you like spicy stuff
+? what's your favorite food=favorite food=have you had {} lately=*:do you make {} yourself or get it somewhere
+? can you cook===yes:what's your best dish|no:start with eggs, they're hard to ruin
+? sweet or salty, which one wins=snack type=are you still on team {}=sweet:dessert first, i respect it|salty:chips are hard to put down|both:chocolate pretzels were made for you
+? what's a food you can't stand=worst food=do you still hate {}=*:is it the taste or the texture
+? do you like spicy stuff===yes:how hot can you handle|no:nothing wrong with keeping your tongue
 # pets: dog dogs cat cats pet pets puppy kitten hamster fish bird rabbit horse animal animals vet
 + animals are the best|aww, okay, you win|pets make everything better
 * dogs act like you've been gone for years every single time|cats run the house and everyone knows it|animals can tell when you're having a bad day|i'd have a pet, but it would chew my cables
-? do you have any pets
-? what's your pet's name=pet's name=how's {} doing
-? are you more of a dog person or a cat person=pet type=are you still a {}
-? if you could have any animal, what would it be=dream pet=do you still want {}
+? do you have any pets===yes:what kind|no:would you want one|dog,dogs:dogs are the most loyal thing there is, what's its name|cat,cats:so you know who's really in charge at home, what's its name
+? what's your pet's name=pet's name=how's {} doing=*:how did you come up with {}
+? are you more of a dog person or a cat person=pet type=are you still a {}=dog:so you like someone who's always happy to see you|cat:so you like having to earn it|both:the correct answer
+? if you could have any animal, what would it be=dream pet=do you still want {}=*:what would you name it
 # school: school homework class teacher test exam grade grades math science history college studying study
 + ah, school|okay, school talk|i get it, school takes up a lot of the day
 * the trick is starting before you feel ready|a good teacher can make any class interesting|short study sessions beat one giant one|math is just puzzles with a bad reputation
-? what's your best subject=best subject=how's {} going
-? what's the class you'd delete if you could=worst subject=is {} any better these days
-? do you do your homework right away or at the last second
-? what do you want to do after school's all done=future plan=are you still thinking about {}
+? what's your best subject=best subject=how's {} going=math:so numbers just make sense to you|science:so you like knowing how things work|art:so you'd rather make things|gym,pe:the only class where you're supposed to run around|*:what makes {} the best one
+? what's the class you'd delete if you could=worst subject=is {} any better these days=*:is it the work or the teacher
+? do you do your homework right away or at the last second===last:pressure works for some people|right,away,first:future you is always grateful
+? what do you want to do after school's all done=future plan=are you still thinking about {}=*:what made you pick that
 # coding: code coding python program programming programmer app website chatbot bug bugs javascript github developer computer html
 + now you're speaking my language, literally|coding, my favorite subject|i approve, i'm made of this stuff
 * half of coding is staring at a problem until it feels embarrassed|every programmer has lost an hour to a missing colon|the best way to learn is to build something slightly too hard|small projects you finish beat big ones you don't
-? what are you building right now=project=how's {} coming along
-? what language do you use the most=coding language=are you still using {}
-? what's the hardest bug you've ever fixed
-? do you code alone or with friends
-? what would you add to me if you could add anything=idea for me=do you still want me to have {}
+? what are you building right now=project=how's {} coming along=*:what's the hardest part of it so far
+? what language do you use the most=coding language=are you still using {}=python:good taste, that's what i'm written in|javascript:it runs everywhere, even the page i'm on|*:what do you like about {}
+? what's the hardest bug you've ever fixed===*:and i bet the fix was one line
+? do you code alone or with friends===alone:quiet and focused, i get it|friends:someone always spots the bug you can't see|both:best of both
+? what would you add to me if you could add anything=idea for me=do you still want me to have {}=*:i like that idea, i'd be a lot cooler
 # space: space moon mars planet planets stars rocket nasa astronaut galaxy alien aliens universe
 + space, yes, finally|good topic, and a very big one|okay, looking up now
 * the light from some stars left before people existed|a day on venus is longer than its year|space is completely silent, and that sounds peaceful|there are more stars out there than grains of sand on every beach, by most guesses
-? would you go to mars if you couldn't come back
-? do you think there's life out there
-? what planet would you visit first=favorite planet=do you still want to visit {}
+? would you go to mars if you couldn't come back===yes:wow, brave, what's the one thing you'd bring|no:me neither, the wifi would be terrible
+? do you think there's life out there===yes:do you think they're friendly|no:so it's just us, that's kind of wild too|maybe:good answer, nobody really knows
+? what planet would you visit first=favorite planet=do you still want to visit {}=mars:it's cold, but at least you could stand on it|saturn:those rings up close would be unreal|venus:hot enough to melt lead, so pack light|jupiter:there's no ground, so you'd just keep falling|*:i'd come along for that one
 # family: family mom dad brother sister brothers sisters parents grandma grandpa cousin uncle aunt
 + family's a big one|family stories are always good|that's nice, tell me more about them
 * siblings are half best friend, half opponent|grandparents always have the best stories|the closest thing i have to family is a file called server.py
-? do you have any brothers or sisters
-? who in your family are you most like=family twin=have you noticed yourself acting like {} lately
-? what's something your family does that nobody else does
+? do you have any brothers or sisters===yes:are they older or younger|no:so you never have to share|brother,brothers:do you two get along|sister,sisters:do you two get along
+? who in your family are you most like=family twin=have you noticed yourself acting like {} lately=*:is that a good thing
+? what's something your family does that nobody else does===*:every family needs one of those
 # friends: friend friends bestie crush
 + good friends are hard to beat|friends make everything more fun|i like hearing about this
 * one real friend beats fifty followers|the best friendships survive long silences|a friend who tells you the truth is worth keeping
-? what do you and your friends do for fun=friend activity=have you done any {} with your friends lately
-? how did you meet your best friend
-? are you the loud one or the quiet one in the group=group role=are you still {} in the group
+? what do you and your friends do for fun=friend activity=have you done any {} with your friends lately=*:who usually comes up with the plan
+? how did you meet your best friend===*:funny how it always starts with something small
+? are you the loud one or the quiet one in the group=group role=are you still {} in the group=loud:every group needs someone to get things going|quiet:the quiet one usually notices everything|both:depends who's around, i bet
 # weather: weather rain raining snow snowing sunny cold hot wind windy storm summer winter spring fall
 + weather talk, a classic|i can't go outside, so tell me everything|ah, the outside world
 * rain on a window is one of the best sounds, i hear|snow days feel like free time you weren't supposed to have|everyone complains about the heat until it's cold
-? what's your favorite season=favorite season=are you ready for {} again
-? do you like storms or do they freak you out
-? what's the best thing to do on a rainy day=rainy day plan=have you had a good rainy day for {} lately
+? what's your favorite season=favorite season=are you ready for {} again=summer:no school and long days, hard to beat|winter:snow and warm blankets, good combo|fall,autumn:perfect hoodie weather|spring:everything wakes up again
+? do you like storms or do they freak you out===like,love:the thunder is the best part|freak,scared,hate:fair, they can get really loud
+? what's the best thing to do on a rainy day=rainy day plan=have you had a good rainy day for {} lately=*:that does sound like a good rainy day
 # travel: travel trip vacation beach mountains mountain camping plane flight airport hotel city country
 + i love travel stories|adventure, nice|okay, i'm jealous
 * getting lost is sometimes the best part of a trip|the window seat is the only seat|the drive home always feels shorter than the drive there
-? where would you go if you could go anywhere=dream trip=do you still want to go to {}
-? do you like the beach or the mountains more=trip type=are you still on team {}
-? what's the best trip you've ever been on=best trip=do you still think about {}
-? do you pack early or the night before
+? where would you go if you could go anywhere=dream trip=do you still want to go to {}=*:what's the first thing you'd do in {}
+? do you like the beach or the mountains more=trip type=are you still on team {}=beach:sand everywhere, but worth it|mountains,mountain:better air and a better view|both:so you need somewhere with both
+? what's the best trip you've ever been on=best trip=do you still think about {}=*:what made it so good
+? do you pack early or the night before===early:so you're the organized one|night,before,last:and you always forget one thing, right
 # books: book books reading read comic comics manga author library story novel
 + a reader, i respect that|books are great, i'm mostly text myself|good, this is my kind of topic
 * a good book makes you forget you're holding it|the book is usually better than the movie|it's fine to quit a book you don't like
-? what's the best book you've ever read=favorite book=would you read {} again
-? do you like true stories or made up ones
-? do you read before bed
+? what's the best book you've ever read=favorite book=would you read {} again=*:what's {} about
+? do you like true stories or made up ones===true,real:real life gets pretty strange|made,fiction,fake:anything can happen in those|both:depends on the story
+? do you read before bed===yes:just one more chapter, right|no:probably smart, it's hard to stop
 # art: art draw drawing paint painting artist sketch photo photography design
 + creative, i like it|art people see things the rest of us miss|very cool
 * nobody sees the hundred bad drawings behind the good one|hands are the final boss of drawing|finishing something matters more than making it perfect
-? what do you like to make the most=art subject=have you made any {} lately
-? do you ever show people your work
-? do you plan it out or just start
+? what do you like to make the most=art subject=have you made any {} lately=*:what do you like about making {}
+? do you ever show people your work===yes:what do they usually say|no:you should, people might surprise you
+? do you plan it out or just start===plan:so you know where you're going|start,just:figure it out as you go, i like it
 # cars: car cars truck drive driving racing motorcycle ferrari tesla mustang
 + cars, nice|okay, i can hear the engine from here|good topic
 * a clean car feels faster and nobody can explain why|old cars have more personality|parallel parking is the real driving test
-? what's your dream car=dream car=are you still saving up for {}
-? fast cars or old cars, which one wins=car type=are you still into {}
-? can you drive yet
+? what's your dream car=dream car=are you still saving up for {}=*:what color would you get
+? fast cars or old cars, which one wins=car type=are you still into {}=fast:just watch the speed limit|old:they don't make them like that anymore|both:an old car that's also fast, perfect
+? can you drive yet===yes:do you like it or is it stressful|no:it'll come faster than you think
 # sleep: sleep sleepy tired nap dream dreams bed insomnia
 + sleep is important, and i say that as someone who never does it|ah, i get that|rest matters
 * your brain files everything away while you sleep|a twenty minute nap can save a whole day|screens before bed make it harder, says the screen
-? how many hours did you get last night=hours of sleep=have you been getting more than {} hours of sleep
-? are you a morning person or a night person=type of person=are you still {}
-? do you remember your dreams
+? how many hours did you get last night=hours of sleep=have you been getting more than {} hours of sleep=*:do you feel like that was enough
+? are you a morning person or a night person=type of person=are you still {}=morning:so you get everything done before anyone's up|night:that's when all the best ideas show up
+? do you remember your dreams===yes:what's the weirdest one|no:maybe you slept too well to notice
 # robots: robot robots ai jarvis chatgpt claude machine
 + oh, you want to talk about my people|this is my area|finally, robots
 * real robots still struggle with stairs, so don't worry yet|i'm just clever word matching, but i try to have style|the best ai is one that knows what it doesn't know
-? what would you want a robot to do for you=robot job=do you still want a robot to do {}
-? would you trust a robot to drive you around
-? what should i learn next=lesson for me=do you still want me to learn {}
+? what would you want a robot to do for you=robot job=do you still want a robot to do {}=*:honestly, that should exist already
+? would you trust a robot to drive you around===yes:brave, i can barely hold a conversation|no:smart, i wouldn't trust me either
+? what should i learn next=lesson for me=do you still want me to learn {}=*:okay, i'll put that on my list
 """
 
 topics = {}
@@ -3074,7 +3075,7 @@ for line in topic_text.strip().split("\n"):
     elif kind == "*":
         topics[name]["think"] = rest.split("|")
     elif kind == "?":
-        topics[name]["ask"].append((rest.split("=") + ["", ""])[:3])
+        topics[name]["ask"].append((rest.split("=") + ["", "", ""])[:4])
 
 stark = {"topic": "", "asked": 0, "waiting": None, "used": [], "new_facts": []}
 
@@ -3115,20 +3116,38 @@ def find_topic(words):
 
 def next_question(name):
     questions = []
-    for ask, key, recall in topics[name]["ask"]:
+    for ask, key, recall, says in topics[name]["ask"]:
         if key in stark["new_facts"]:
             continue  # you only just told him
         if key and key in saved["facts"]:
-            ask, key = recall.format(saved["facts"][key]), ""  # he already knows, so he checks in on it
+            ask, key, says = recall.format(saved["facts"][key]), "", ""  # he already knows, so he checks in on it
         if ask not in stark["used"]:
-            questions.append((ask, key))
+            questions.append((ask, key, says))
     return random.choice(questions) if questions else None
 
+# What he says about your answer, like "messi:he makes the ball look like it's glued to his foot"
+def about_answer(says, words, answer):
+    for option in filter(None, says.split("|")):
+        needed, comment = option.split(":", 1)
+        if needed == "*" and words[0] in ("yes", "no"):
+            continue
+        if needed == "*" or set(needed.split(",")) & set(words):
+            return "" if "{}" in comment and not answer else comment.replace("{}", answer)
+    return ""
+
 # Reaction + thought + question
-def build(name, reaction, thought=""):
+def build(name, reaction, thought="", comment=None):
     if name != stark["topic"]:
         stark["topic"], stark["asked"] = name, 0
-    thought = thought or pick(topics[name]["think"])
+    if comment is None:
+        thought = thought or pick(topics[name]["think"])
+    else:
+        thought = ". ".join(filter(None, [comment, thought]))  # stick to what you just said
+        if comment and ends_on_question(comment):
+            # He's asking more about your answer, so the next question can wait
+            stark["waiting"] = (comment, "", "")
+            said.append(comment + "?")
+            return ". ".join(filter(None, [reaction, thought[len(comment) + 2:], said[-1]]))
     ask = next_question(name) if stark["asked"] < 4 else None
     if ask:
         stark["used"].append(ask[0])
@@ -3162,8 +3181,9 @@ def save_like(thing):
 
 # "i really like star wars" -> "star wars"
 def find_like(text):
+    text = re.sub(r"\s*\b(what|how) about you\b.*|\s*\b(and you|hbu|wbu)\b.*", "", text)
     found = re.match(r"(?:i|i'm|im|i am) (?:really |also |just )?(?:like|love|enjoy|play|into) ([\w' ]+)", text)
-    if not found or len(found[1].split()) > 4 or found[1].split()[0] in ("you", "u", "it", "that", "this", "him", "her", "them", "to", "with", "when"):
+    if not found or len(found[1].split()) > 4 or found[1].split()[0] in ("alone", "both", "playing", "watching", "you", "u", "it", "that", "this", "him", "her", "them", "to", "with", "when"):
         return ""
     return found[1].strip()
 
@@ -3183,9 +3203,9 @@ def facts_skill(text):
             if key in saved["facts"]:
                 return f"your {key} is {saved['facts'][key]}. see, i was listening"
         for name, info in topics.items():
-            for ask, key, recall in info["ask"]:
+            for ask, key, recall, says in info["ask"]:
                 if key and key in (found[1], "favorite " + found[1]):
-                    stark.update(topic=name, waiting=(ask, key))
+                    stark.update(topic=name, waiting=(ask, key, says))
                     said.append(ask + "?")
                     return f"you haven't told me yet. {ask}?"
 
@@ -3199,7 +3219,9 @@ def facts_skill(text):
         save_fact(key, found[2])
         name = next((name for name, info in topics.items() if key in [ask[1] for ask in info["ask"]]), "") or find_topic(fix_typos(clean(key)))
         reaction = pick(answer_reactions).format(found[2])
-        return build(name, reaction) if name else reaction + ". i'll remember that"
+        says = next((ask[3] for info in topics.values() for ask in info["ask"] if ask[1] == key), "")
+        comment = about_answer(says, clean(found[2]), found[2])
+        return build(name, reaction, comment=comment) if name else reaction + ". i'll remember that"
 
 def stark_respond(text):
     lower = text.lower().replace("’", "'").strip()
@@ -3223,12 +3245,16 @@ def stark_respond(text):
     sad = bool(sad_words & set(statement))
     mine = own_answer(asked_back, " ".join(statement)) if asked_back else ""
 
-    # You're answering his question
-    if waiting and statement and not asking and topic in ("", stark["topic"]) and not (opener and not topic) and not (find_like(lower) and not topic and not waiting[1]):
+    # You're answering his question, unless you clearly bring up something else
+    new_topic = topic not in ("", stark["topic"]) and (opener or find_like(lower) or " ".join(statement) in topics or statement[:2] == ["i", "have"] or statement[:1] == ["let"])
+    if waiting and statement and not asking and not new_topic and not (opener and not topic) and not (find_like(lower) and not topic and not waiting[1] and not about_answer(waiting[2], statement, "")):
         remember(words)
         recent.append(statement)
         del recent[:-3]
         answer = short_answer(text)
+        comment = about_answer(waiting[2], statement, answer if len(answer.split()) < 6 else "")
+        if " ".join(statement) in small_words - {"yes", "no"} or "thanks" in statement:
+            comment = ""
         if "thanks" in statement:
             reaction = "any time"
         elif " ".join(statement) in small_words - {"yes", "no"}:
@@ -3237,6 +3263,8 @@ def stark_respond(text):
             reaction = pick(yes_reactions)
         elif statement[0] in ("no", "none", "nothing", "nobody") or " ".join(statement).startswith(("not ", "i do not")):
             reaction = pick(no_reactions)
+            if statement[0] != "no":
+                comment = ""
         elif sad and not waiting[1]:
             reaction = "oh no, i'm sorry"
         elif waiting[1] and answer and len(answer.split()) < 6:
@@ -3244,7 +3272,9 @@ def stark_respond(text):
             reaction = pick(answer_reactions).format(answer)
         else:
             reaction = pick(["i like that", "that makes sense", "good to know", "ha, okay"])
-        return build(stark["topic"], reaction, mine)
+        if comment and (not waiting[1] or answer not in reaction):
+            reaction = ""  # what he says about your answer is enough
+        return build(stark["topic"], reaction, mine, comment)
 
     # You don't like something
     dislike = re.match(r"i (?:really )?(?:hate|dislike|do not like|can not stand) (.+)", " ".join(statement))
@@ -3268,7 +3298,12 @@ def stark_respond(text):
         del recent[:-3]
         if find_like(lower):
             save_like(find_like(lower))
-        return build(topic, ", ".join(parts) or pick(topics[topic]["react"]), mine)
+        if statement[:2] == ["i", "have"]:  # so he doesn't ask "do you have any pets" next
+            stark["used"] += [ask[0] for ask in topics[topic]["ask"] if ask[0].startswith("do you have any")]
+        # Say something about the exact thing you mentioned, if he can
+        mentioned = [word.rstrip("s") for word in statement if word in topics[topic]["words"]]
+        thoughts = [thought for thought in topics[topic]["think"] if any(word in thought for word in mentioned)]
+        return build(topic, ", ".join(parts) or pick(topics[topic]["react"]), mine or (pick(thoughts) if thoughts else ""))
 
     # You like something he has never heard of
     liked = find_like(lower)
@@ -3356,7 +3391,7 @@ if saved["model"] == "stark":
     old_facts = [(name, ask[2].format(saved["facts"][ask[1]])) for name, info in topics.items() for ask in info["ask"] if ask[1] in saved["facts"]]
     if old_facts:
         name, check_in = random.choice(old_facts)
-        stark.update(topic=name, asked=1, waiting=(check_in, ""))
+        stark.update(topic=name, asked=1, waiting=(check_in, "", ""))
         stark["used"].append(check_in)
         said.append(check_in + "?")
         slow_print(polish(check_in + "?"))
