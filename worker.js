@@ -47,9 +47,11 @@ onmessage = async ({ data: { shared, memory } }) => {
 
   try {
     const { loadPyodide } = await import("./pyodide/pyodide.mjs");
-    const [loaded, res] = await Promise.all([
+    const [loaded, res, knowledge] = await Promise.all([
       loadPyodide({ packageBaseUrl: PACKAGES }),
       fetch("main.py", { cache: "no-store" }),
+      // What he knows. If it doesn't load, he still works without it
+      fetch("knowledge.txt").then((r) => (r.ok ? r.text() : "")).catch(() => ""),
     ]);
     py = loaded;
     if (!res.ok) throw new Error("main.py not found");
@@ -69,6 +71,7 @@ onmessage = async ({ data: { shared, memory } }) => {
     });
 
     py.FS.writeFile("main.py", code);
+    if (knowledge) py.FS.writeFile("knowledge.txt", knowledge);
     if (memory) py.FS.writeFile("memory.json", memory);
     // Broken syntax is reported by the runner below, so ignore it here
     await py.loadPackagesFromImports(code, { messageCallback() {} }).catch(() => {});

@@ -19,7 +19,15 @@ const out = document.getElementById("out");
 const input = document.getElementById("in");
 
 function print(text) {
-  out.append(text);
+  // "\r" goes back to the start of the line, so the thinking steps can be replaced
+  const parts = text.split("\r");
+  if (parts.length > 1) {
+    const old = out.textContent + parts[0];
+    const lines = old.slice(0, old.lastIndexOf("\n") + 1);
+    out.textContent = lines + parts.at(-1);
+  } else {
+    out.append(text);
+  }
   window.scrollTo(0, document.body.scrollHeight);
 }
 
