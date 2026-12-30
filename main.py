@@ -19,6 +19,8 @@ hey, how's it going
 
 hi
 hi there, how are you
+good
+glad to hear it, what are you up to
 
 what's up
 not much, what's up with you
@@ -28,6 +30,15 @@ pretty good, how was yours
 
 bye
 bye, talk to you soon
+
+thanks
+you're welcome
+
+yes
+okay, cool
+
+no
+okay, no problem
 
 what are you doing today
 not much, just relaxing at home
@@ -41,6 +52,28 @@ sure, tell me a joke
 why did the computer get cold, it left its windows open
 that was a bad joke
 sorry, i'm still working on my jokes
+
+want to hear a joke
+yes
+why did the computer get cold, it left its windows open
+haha that's funny
+thanks, i have a lot of bad jokes
+
+want to hear a joke
+no
+okay, want to talk about music instead
+yes
+what kind of music do you like
+rock
+rock is great, who's your favorite band
+
+want to hang out later
+yes
+great, what time works for you
+
+want to hang out later
+no
+that's okay, maybe another time
 
 what's your favorite food
 i like pizza, what about you
@@ -84,7 +117,14 @@ memory = []
 word_counts = {}
 message_counts = {}  # how many messages each word has been in
 pair_counts = {}     # how many messages each pair of words has shared
-replies = []         # (words in a line, the line that came after it)
+replies = []         # (the line before, words in a line, the line after)
+last_reply = ""      # the last thing Jarvis said
+
+# Words that mean the same thing
+same_words = {
+    "yeah": "yes", "yep": "yes", "yup": "yes", "sure": "yes", "ok": "yes", "okay": "yes",
+    "nope": "no", "nah": "no",
+}
 
 def slow_print(text, delay=0.02):
     for char in text:
@@ -95,7 +135,7 @@ def slow_print(text, delay=0.02):
 def clean(text):
     text = text.lower().replace("'", "").replace("’", "")
     words = [word.strip(".,!?\"") for word in text.split()]
-    return [word for word in words if word]
+    return [same_words.get(word, word) for word in words if word]
 
 def remember(words):
     for word in words:
@@ -121,8 +161,8 @@ def learn(text):
         lines = chat.split("\n")
         for line in lines:
             remember(clean(line))
-        for line, next_line in zip(lines, lines[1:]):
-            replies.append((set(clean(line)), next_line))
+        for before, line, after in zip([None] + lines, lines, lines[1:]):
+            replies.append((before, set(clean(line)), after))
 
 # 0 = nothing in common, 1 = same words. Rare words matter more
 def similarity(words1, words2):
@@ -132,15 +172,21 @@ def similarity(words1, words2):
 
 # Find the most similar line and answer with what came after it
 def get_reply(words):
-    best_score = 0.2  # raise this to make Jarvis pickier
+    best_score = 0
     best_replies = []
-    for line_words, reply in replies:
+    for before, line_words, after in replies:
         score = similarity(set(words), line_words)
+        if score < 0.2:  # raise this to make Jarvis pickier
+            continue
+        if before == last_reply:
+            score += 1    # this line answers what Jarvis just said
+        elif before is not None:
+            score -= 0.1  # this line is from the middle of another chat
         if score > best_score:
             best_score = score
-            best_replies = [reply]
+            best_replies = [after]
         elif score == best_score:
-            best_replies.append(reply)
+            best_replies.append(after)
     if not best_replies:
         return "I don't know about that yet."
     return random.choice(best_replies)
@@ -158,4 +204,5 @@ while True:
         continue
 
     remember(user_input)
-    slow_print(get_reply(user_input))
+    last_reply = get_reply(user_input)
+    slow_print(last_reply)
