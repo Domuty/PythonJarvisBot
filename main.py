@@ -4089,7 +4089,7 @@ def switch_model(text):
     if re.fullmatch(r"(what|which) (model|version) (are you|is this|am i using)( on| using)?|(list |show )?(the |your )?models", text):
         return f"i'm on model {saved['model']}. you can say \"model stark\" or \"model classic\""
 
-    found = re.fullmatch(r"((?:switch|change|go|swap)(?: over| back)?(?: to)?|use|load|run|activate|be)? ?(?:the )?(?:jarvis )?(model|mode|version)? ?(stark|classic|old|normal|original|1\.22|1\.40)?(?: jarvis)?( model| mode| version)?( please)?", text)
+    found = re.fullmatch(r"((?:switch|change|go|swap)(?: over| back)?(?: to)?|use|load|run|activate|be)? ?(?:the )?(?:jarvis )?(model|mode|version)? ?(stark|classic|old|normal|original|1\.\d+)?(?: jarvis)?( model| mode| version)?( please)?", text)
     if not found or not (found[1] or found[2] or found[3] in ("stark", "classic")):
         return None
     if found[3]:
@@ -4151,7 +4151,7 @@ def answer(text):
 
 # ---------- Commands: everything that starts with / ----------
 
-VERSION = "1.40"
+VERSION = "1.50"  # goes up with every update: +0.10 for big ones, +0.01 for small ones
 
 def help_command(rest):
     lines = [f"Jarvis {VERSION} commands:", ""]
@@ -4280,7 +4280,7 @@ load_memory()
 known_words.update(word_counts)
 
 if saved["model"] == "stark":
-    slow_print("Hi, I'm Jarvis Model Stark, I talk more and I remember what you tell me\nHow can I help you today?")
+    slow_print(f"Hi, I'm Jarvis Model Stark {VERSION}, I talk more and I remember what you tell me\nHow can I help you today?")
 else:
     slow_print(f"Hi, I'm Jarvis Model {VERSION}, I am a Simple Chatbot who is currently not fully developed but I'll do my best\nHow can I help you today?")
     slow_print("(say \"model stark\" to try my new model)")
