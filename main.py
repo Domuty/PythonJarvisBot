@@ -3019,8 +3019,8 @@ def search_web(query):
         print(f"\r(searching the web{dots})", end="", flush=True)
         time.sleep(0.15)
     searched = True
-    options = {"action": "query", "format": "json", "formatversion": 2, "origin": "*", "generator": "search", "gsrsearch": query, "gsrlimit": 3,
-               "prop": "extracts|pageprops", "ppprop": "disambiguation", "exintro": 1, "explaintext": 1, "exlimit": 3, "redirects": 1}
+    options = {"action": "query", "format": "json", "formatversion": 2, "origin": "*", "generator": "search", "gsrsearch": query, "gsrlimit": 5,
+               "prop": "extracts|pageprops", "ppprop": "disambiguation", "exintro": 1, "explaintext": 1, "exlimit": 5, "redirects": 1}
     page = get_page(WEB_ADDRESS + urllib.parse.urlencode(options))
     print("\r" + " " * 24 + "\r", end="", flush=True)
     try:
@@ -3056,6 +3056,9 @@ def web_answer(asked, topic=""):
     pages = search_web(query)
     wanted = [word.removesuffix("'s") for word in key_words(query) if len(word) > 2] or key_words(query)
     pages = [page for page in pages if any(word.rstrip("s") in plain(page["title"] + " " + page["extract"][:400]) for word in wanted) and not not_for_web.search(page["title"] + page["extract"][:400])]
+    # "why is the ocean salty" isn't asking about a song called that
+    if re.match(r"(why|how)\b", plain(asked)):
+        pages = [page for page in pages if not re.search(r"\b(is|was) (an?|the) [^.]{0,60}\b(song|single|album|film|movie|novel|episode|band|play|book|series)\b", page["extract"][:300])]
     if not pages:
         return None
     best = pages[0]
@@ -3064,19 +3067,26 @@ def web_answer(asked, topic=""):
         return None
     chosen = 0
     # "when", "how many" and "who won" need the sentence with the answer, not just the first one
-    kind = re.match(r"(when|what year|how (?:many|much|old|tall|long|far|big|high|fast)|who (?!is\b|was\b|are\b))", plain(asked))
+    kind = re.match(r"(when|what year|why|how (?:many|much|old|tall|long|far|big|high|fast|deep|heavy)|who (?!is\b|was\b|are\b))", plain(asked))
     if kind:
-        words = set(wanted)
+        kind = kind[1].strip()
+        title = set(key_words(best["title"]))
+        words = set(wanted) - title or set(wanted)  # the page is already about the title
         verbs = set().union(*(group for group in same_meaning if words & group))
+        # What the answer should look like
+        looks_right = {"when": r"\b(1\d{3}|20\d\d)\b", "what year": r"\b(1\d{3}|20\d\d)\b", "why": r"\b(because|due to|caused|result|comes? from|since|so that)\b",
+                       "how many": r"\d", "how much": r"[$€£]|\d", "how old": r"\b(1\d{3}|20\d\d|years)\b", "how fast": r"\d.*\b(km/h|mph|m/s|kilomet\w+ per|miles per)", "how heavy": r"\d.*\b(kg|kilograms?|pounds|lb|tonnes?|tons?|grams?)\b",
+                       "who": r"."}.get(kind, r"\d[\d,.]* ?(m|km|cm|ft|mi|feet|foot|inches|met(er|re)s?|kilomet(er|re)s?|miles?|light.years?|square)\b")
+
         def score(line):
-            line_words = set(re.findall(r"[a-z0-9']+", plain(line)))
-            points = len(words & line_words) + (5 if verbs & line_words else 0)
-            if kind[1].startswith("when") or kind[1] == "what year":
-                points += 1.5 if re.search(r"\b1\d{3}\b|\b20\d\d\b", line) else 0
-            elif kind[1].startswith("how"):
-                points += 1.5 if re.search(r"\d", line) else 0
-            return points
-        chosen = max(range(len(lines)), key=lambda number: (score(lines[number]), -number))
+            points = len(words & set(re.findall(r"[a-z0-9']+", plain(line))))
+            if verbs & set(re.findall(r"[a-z]+", plain(line))):
+                points += 5
+            return points + (4 if re.search(looks_right, line) else 0)
+        scores = [score(line) for line in lines]
+        # No sentence looks like an answer, so he just says what it is
+        if any(re.search(looks_right, line) for line in lines):
+            chosen = scores.index(max(scores))
     reply = lines[chosen]
     if len(reply) > 320:
         reply = reply[:317].rsplit(" ", 1)[0] + "..."
