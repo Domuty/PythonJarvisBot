@@ -27,6 +27,16 @@ onmessage = async ({ data: shared }) => {
     return chunk.length;
   };
 
+  // If the browser can't run the engine, Pyodide only logs it and hangs, so show it
+  for (const level of ["log", "warn", "error"]) {
+    const original = console[level];
+    console[level] = (...args) => {
+      original(...args);
+      const text = args.join(" ");
+      if (/wasm|WebAssembly/i.test(text)) print(`\nCouldn't start Python: ${text}\n`);
+    };
+  }
+
   try {
     const { loadPyodide } = await import("./pyodide/pyodide.mjs");
     const [py, res] = await Promise.all([
