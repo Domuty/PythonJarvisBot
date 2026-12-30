@@ -2444,9 +2444,7 @@ good
 glad to hear it, what are you up to
 
 what are you doing
-just talking to you
-cool
-what are you up to
+just talking to you, what are you up to
 
 what are you up to
 just talking to you, my favorite thing
@@ -2553,6 +2551,53 @@ nothing, i'm all good, are you okay
 
 what's happening
 not much, just talking to you
+
+just talking to you, what are you up to
+okay
+want to hear a joke or talk about something
+
+just talking to you, what are you up to
+nothing
+fair enough, want to hear a joke
+
+just talking to you, what are you up to
+nothing much
+fair enough, want to hear a joke
+
+just talking to you, what are you up to
+not much
+fair enough, want to hear a joke
+
+just talking to you, what are you up to
+talking to you
+good choice, want to hear a joke
+
+want to hear a joke or talk about something
+yes
+why did the computer get cold, it left its windows open
+
+want to hear a joke or talk about something
+joke
+why was the math book sad, it had too many problems
+
+want to hear a joke or talk about something
+talk
+okay, what's on your mind
+
+how old are you
+brand new, i was made this week
+
+where are you
+right here in your browser
+
+what are you
+i'm jarvis, a chatbot made of python
+
+why are you green
+it's the classic hacker look
+
+how smart are you
+smart enough to chat, not smart enough to do your homework
 """
 
 messages = []        # everything you typed
@@ -3038,7 +3083,8 @@ def own_answer(asked, statement):
 # Split "good how are you" into "good" and "how are you"
 def split_question(words):
     found = re.fullmatch(r"(.*?)\s*\b(?:and )?(how are you(?: doing)?|how is it going|how have you been|how about you|what about you|and you|(?:so )?what do you think|what you think|wdyt|what is yours|what would you (?:do|pick|say|choose)|which (?:one )?(?:would|do) you (?:pick|like|choose|prefer)|do you|would you|could you|have you|are you|can you)(?: jarvis| today| then| though)*", " ".join(words))
-    if not found:
+    # "who are you" and "how old are you" are whole questions, not "good, are you"
+    if not found or re.match(r"(hey |hi |so |and |jarvis )*(what|how|who|where|when|why|which)\b", found[1]):
         return words, ""
     statement = [word for word in found[1].split() if word not in ("hi", "hey", "hello", "jarvis", "there")]
     if not statement and found[2].startswith("how") and "about" not in found[2]:
@@ -3526,8 +3572,17 @@ def stark_respond(text):
     waiting, stark["waiting"] = stark["waiting"], None
 
     # Skills first, then anything classic was already in the middle of
+    reply = None if safety_skill(lower) or not waiting else math_skill(lower) or time_skill(lower) or luck_skill(lower)
+    if reply:  # a quick answer, then back to his question
+        note("thinking")
+        remember(clean(text))
+        stark["waiting"] = waiting
+        said.append(waiting[0] + "?")
+        return f"{reply}. anyway, {said[-1]}"
     reply = safety_skill(lower) or facts_skill(lower) or use_skills(text)
     if reply:
+        if not stark["waiting"]:
+            stark["topic"] = ""
         remember(clean(text))
         if reply not in said[-1:]:
             said.append(reply)
@@ -3594,7 +3649,7 @@ def stark_respond(text):
         if mine and comment and ends_on_question(comment):
             comment = ""  # one thing at a time: he answers you first
         if "thanks" in statement:
-            reaction = "any time"
+            reaction = "anytime"
         elif " ".join(statement) in ("maybe", "i do not know", "not sure", "i am not sure"):
             reaction = "that's okay, it's a hard one"
         elif " ".join(statement) in ("me too", "same", "same here"):
@@ -3674,6 +3729,15 @@ def stark_respond(text):
         remember(words)
         return build(stark["topic"], pick(["right", "i know", "for real", "exactly"]))
 
+    # You moved on, so an "ok" later shouldn't bring the old topic back
+    stark["topic"] = ""
+
+    # Just "ok" or "cool", and he didn't ask you anything: he keeps things going
+    if " ".join(statement) in small_words - {"no"} and not asked_back and said and not ends_on_question(said[-1]):
+        remember(words)
+        said.append(pick(["so what's on your mind", "so what are you up to today", "want to talk about games, music or space", "so what's new with you", "want to hear a joke"]) + "?")
+        return said[-1]
+
     # Everything else works like classic, and sometimes he starts a new topic
     reply = respond(text)
     calm = not sad and not question and not re.search(r"\b(bye|night|sorry|later|sleep|988|talk about it|quiet)\b", reply)
@@ -3716,15 +3780,43 @@ def switch_model(text):
     said.append("what do you want to talk about")
     return "back to model classic, short and simple. what do you want to talk about"
 
+# "good what are you doing" is an answer and a question, so he reacts to the first part too
+mood_reactions = {
+    "good": "glad to hear it", "great": "glad to hear it", "fine": "glad to hear it", "well": "glad to hear it", "awesome": "glad to hear it",
+    "happy": "love to hear it", "bad": "sorry to hear that", "sad": "sorry to hear that", "sick": "i hope you feel better soon",
+    "tired": "you should get some rest", "bored": "let's fix that", "nothing": "fair enough", "nothing much": "fair enough", "not much": "fair enough",
+    "yes": "", "no": "", "cool": "", "nice": "", "thanks": "anytime", "lol": "", "haha": "", "wow": "",
+}
+
+def split_mood(text):
+    words = fix_typos(clean(text))
+    if split_question(words)[1] or known_line(words):
+        return "", text
+    moods = "|".join(sorted(mood_reactions, key=len, reverse=True))
+    found = re.fullmatch(rf"(?:i am |it is |doing |just |pretty |really |very |so |all |not )*({moods})(?: and| but| so)? ((?:what|how|who|where|when|why|do|does|did|are|is|can|could|would|will|have|tell) .+)", " ".join(words))
+    if not found or " ".join(words).startswith(("not good", "not great", "i am not", "not so")):
+        return "", text
+    # Keep the question the way you typed it
+    count = len(found[2].split())
+    typed = text.split()
+    while len(typed) > 1 and len(clean(" ".join(typed))) > count:
+        typed.pop(0)
+    return mood_reactions[found[1]], " ".join(typed)
+
 def answer(text):
     global question
     reply = switch_model(text)
+    mood = ""
+    if not reply and not safety_skill(text.lower()):
+        mood, text = split_mood(text)
     if reply:
         question = ""
     elif saved["model"] == "stark":
         reply = stark_respond(text)
     else:
         reply = respond(text)
+    if mood:
+        reply = f"{mood}. {reply}"
     return polish(reply) if saved["model"] == "stark" else reply
 
 learn(conversations)
