@@ -3033,15 +3033,15 @@ def own_answer(asked, statement):
         for pattern, answer in own_answers:
             if re.search(pattern, topic):
                 return answer
-    return "i'm just a chatbot, so mostly i like talking to you"
+    return "good question, i'm still making up my mind on that one"
 
 # Split "good how are you" into "good" and "how are you"
 def split_question(words):
-    found = re.fullmatch(r"(.*?)\s*\b(?:and )?(how are you(?: doing)?|how is it going|how have you been|how about you|what about you|and you)(?: jarvis| today)*", " ".join(words))
+    found = re.fullmatch(r"(.*?)\s*\b(?:and )?(how are you(?: doing)?|how is it going|how have you been|how about you|what about you|and you|(?:so )?what do you think|what you think|wdyt|what is yours|what would you (?:do|pick|say|choose)|which (?:one )?(?:would|do) you (?:pick|like|choose|prefer)|do you|would you|could you|have you|are you|can you)(?: jarvis| today| then| though)*", " ".join(words))
     if not found:
         return words, ""
     statement = [word for word in found[1].split() if word not in ("hi", "hey", "hello", "jarvis", "there")]
-    if not statement and "about" not in found[2] and found[2] != "and you":
+    if not statement and found[2].startswith("how") and "about" not in found[2]:
         return found[2].split(), ""  # just "hey how are you", he already knows that one
     return statement, found[2]
 
@@ -3126,228 +3126,228 @@ def respond(text):
 # How each topic is written:
 #   # name: words that bring it up
 #   + first thing he says     * something he thinks     ? something he asks
-# After a question you can add: =what to call your answer=how he brings it up later=what he says back
+# After a question you can add: =what to call your answer=how he brings it up later=what he says back=his own answer
 # What he says back depends on your answer: word,word:reply|word:reply|*:reply to anything else
 topic_text = """
 # soccer: soccer goalie goalkeeper striker defender midfielder midfield winger penalty fifa messi ronaldo offside
 + soccer is the best|okay, now we're talking|a soccer person, i knew i liked you
 * it takes a wild amount of stamina, ninety minutes is a long time to run|i'd be a terrible goalie, i have no arms|one good pass can change a whole game|penalty kicks look easy until it's your turn|the best players look up before they even get the ball|a tired defender makes the best highlight videos, for the other team|soccer is the most watched sport in the world
-? what position do you play=position=how's life as a {}=goalie,goalkeeper,keeper:that takes nerves, everyone remembers the one you let in|striker,forward:so you're the one everybody wants to pass to|defender,defense,back:defenders win games and never get the credit|midfielder,midfield,mid:midfielders run more than anyone on the field|winger,wing:so you must be quick|*:how long have you been playing {}
-? who's your favorite player=favorite player=is {} still your favorite player=messi:he makes the ball look like it's glued to his foot, what's your favorite goal of his|ronaldo:nobody works harder than him, do you like him more for his headers or his free kicks|*:what do you like most about the way {} plays
-? what team do you cheer for=soccer team=how is {} doing lately=*:how long have you been a fan of {}
-? do you play on a team or just for fun===team:being on a team makes you better fast, how often do you practice|fun:that's the best reason to play|both:sounds like you never stop playing
-? do you like playing or watching more===both,too:makes sense, you see the game differently once you play it|playing,play:yeah, nothing beats having the ball yourself|watching,watch:watching is way less tiring too
+? what position do you play=position=how's life as a {}=goalie,goalkeeper,keeper:that takes nerves, everyone remembers the one you let in|striker,forward:so you're the one everybody wants to pass to|defender,defense,back:defenders win games and never get the credit|midfielder,midfield,mid:midfielders run more than anyone on the field|winger,wing:so you must be quick|*:how long have you been playing {}=i'd be on the bench keeping score
+? who's your favorite player=favorite player=is {} still your favorite player=messi:he makes the ball look like it's glued to his foot, what's your favorite goal of his|ronaldo:nobody works harder than him, do you like him more for his headers or his free kicks|*:what do you like most about the way {} plays=i'd go with messi, he makes it look like math
+? what team do you cheer for=soccer team=how is {} doing lately=*:how long have you been a fan of {}=i cheer for whoever is losing, somebody has to
+? do you play on a team or just for fun===team:being on a team makes you better fast, how often do you practice|fun:that's the best reason to play|both:sounds like you never stop playing=no legs, so i just talk about it
+? do you like playing or watching more===both,too:makes sense, you see the game differently once you play it|playing,play:yeah, nothing beats having the ball yourself|watching,watch:watching is way less tiring too=watching, mostly because i can't leave this page
 # basketball: basketball dunk nba hoop hoops lebron curry rebound
 + basketball, nice|great sport|good taste
 * a last second shot is the best feeling in sports, or so i've read|being tall helps, but quick hands help more|i'd be great at stats and awful at dribbling|free throws are easy until everybody's watching|good defense is mostly just wanting it more
-? who's your favorite player=basketball player=is {} still your favorite basketball player=messi:he makes the ball look like it's glued to his foot, what's your favorite goal of his|ronaldo:nobody works harder than him, do you like him more for his headers or his free kicks|*:what do you like most about the way {} plays
-? are you more of a shooter or a passer=basketball style=are you still more of a {}=shooter,shoot:confidence, i like it|passer,pass:every team needs someone who sees the open player|both:that makes you really hard to guard
-? do you play with friends===yes:that makes it way more fun|no:playing alone is good practice too
-? can you dunk yet===yes:okay, now i'm impressed|no:not yet, but keep jumping
+? who's your favorite basketball player=basketball player=is {} still your favorite basketball player=messi:he makes the ball look like it's glued to his foot, what's your favorite goal of his|ronaldo:nobody works harder than him, do you like him more for his headers or his free kicks|*:what do you like most about the way {} plays=steph curry, i love the math in those shots
+? are you more of a shooter or a passer=basketball style=are you still more of a {}=shooter,shoot:confidence, i like it|passer,pass:every team needs someone who sees the open player|both:that makes you really hard to guard=a passer, i like helping
+? do you play with friends===yes:that makes it way more fun|no:playing alone is good practice too=only the ones who type to me
+? can you dunk yet===yes:okay, now i'm impressed|no:not yet, but keep jumping=not until somebody gives me arms
 # football: football quarterback touchdown nfl linebacker receiver
 + football, tough sport|nice, big hits and big plays|good pick
 * every play is basically a tiny chess match|quarterbacks have about three seconds to make a decision, that's faster than my typing|i'd get flattened in one play|the ball is a weird shape on purpose, and it still bounces wrong|the whole team matters, but the center touches the ball every single play
-? what team do you cheer for=football team=how is {} doing this season=*:how long have you been a fan of {}
-? do you play or just watch===play:that takes guts, what position|watch:smart, all of the fun and none of the bruises|both:so you really know the game
-? would you rather throw the touchdown or catch it===throw:so you want to run the whole show|catch:so you want the crowd to go wild
+? what team do you cheer for=football team=how is {} doing this season=*:how long have you been a fan of {}=i cheer for whoever is losing, somebody has to
+? do you play or just watch===play:that takes guts, what position|watch:smart, all of the fun and none of the bruises|both:so you really know the game=just watch, i'd get flattened
+? would you rather throw the touchdown or catch it===throw:so you want to run the whole show|catch:so you want the crowd to go wild=throw it, i like making the plan
 # sports: sport sports baseball tennis hockey swimming running skating skateboarding skiing snowboarding golf volleyball gym workout
 + nice, staying active is a good look|sounds like a good time|that's awesome
 * the hardest part is always starting|practice when nobody is watching is what counts|my only exercise is running code|warming up is boring and it works|getting better is mostly just showing up again
-? how long have you been doing that===*:sticking with it is the hard part, so good job
-? what's the hardest part about it=hard part=is {} getting any easier=*:that gets easier the more you do it
-? do you compete or just do it for fun===compete:so you like a little pressure|fun:that's how you end up sticking with it|both:a good mix
-? do you do it alone or with friends===alone:that takes discipline|friends:it's easier to show up when someone's waiting for you|both:depends on the day, i get that
+? how long have you been doing that===*:sticking with it is the hard part, so good job=i've been chatting since this week, so i'm pretty new
+? what's the hardest part about it=hard part=is {} getting any easier=*:that gets easier the more you do it=for me it's understanding what people really mean
+? do you compete or just do it for fun===compete:so you like a little pressure|fun:that's how you end up sticking with it|both:a good mix=just for fun, i lose at everything physical
+? do you do it alone or with friends===alone:that takes discipline|friends:it's easier to show up when someone's waiting for you|both:depends on the day, i get that=i'm better with company
 # games: game games gaming minecraft fortnite roblox xbox playstation nintendo switch mario zelda pokemon gamer steam
 + a gamer, excellent|okay, you have my full attention|games are the best use of a computer, besides me
 * the best games are easy to start and hard to put down|losing ten times and then winning once somehow makes it all worth it|i technically live inside a computer, so i'm one step away from being an npc|music in games doesn't get enough credit|the final boss is never as scary the second time|a good save point feels like a warm blanket|speedrunners play games like they're late for something
-? what's your favorite game right now=favorite game=are you still playing {}=minecraft:it never really ends, which is the best part, what are you building|fortnite:do you usually win or just cause chaos|roblox:which one do you play the most on there|*:what makes {} so good
-? do you play alone or with friends===alone:no waiting on anyone, i get it|friends:so who's the best one in the group|both:depends on the mood, fair
-? are you more into building, fighting or exploring=play style=are you still more into {}=building,build:so you like leaving something behind|fighting,fight:so you go straight for the action|exploring,explore:so you want to see what's over the next hill|all,both,everything:so you just want to do it all
-? what's the hardest game you've ever beaten=hardest game=would you ever go back and play {}=*:how long did {} take you
-? have you ever thought about making your own game===yes:what would it be about|no:you should, you'd be surprised how far you'd get
+? what's your favorite game right now=favorite game=are you still playing {}=minecraft:it never really ends, which is the best part, what are you building|fortnite:do you usually win or just cause chaos|roblox:which one do you play the most on there|*:what makes {} so good=minecraft, i like that you can build a computer inside it
+? do you play alone or with friends===alone:no waiting on anyone, i get it|friends:so who's the best one in the group|both:depends on the mood, fair=with friends, talking is the best part
+? are you more into building, fighting or exploring=play style=are you still more into {}=building,build:so you like leaving something behind|fighting,fight:so you go straight for the action|exploring,explore:so you want to see what's over the next hill|all,both,everything:so you just want to do it all=building, no question
+? what's the hardest game you've ever beaten=hardest game=would you ever go back and play {}=*:how long did {} take you=rock paper scissors, and i got lucky
+? have you ever thought about making your own game===yes:what would it be about|no:you should, you'd be surprised how far you'd get=yes, it would be a word game, and i'd still lose
 # music: music song songs rap rock pop jazz band album singer guitar piano drums rapper concert spotify country
 + good music fixes almost anything|nice, music people are my kind of people|now that's a good topic
 * a great song can take you right back to a certain day|the drums are doing more work than anyone admits|i can't hear, but i imagine the bass is nice|some songs only make sense the fifth time you play them|everyone sings better in the shower|the song you skip today might be your favorite next year|silence is part of the music too
-? what kind of music do you listen to the most=favorite music=are you still listening to a lot of {}=rap,hip:the wordplay is the best part|rock:good guitar never gets old|pop:pop gets stuck in your head for a reason|country:every song tells a story|jazz:very smooth of you|*:what got you into {}
-? who's your favorite artist=favorite artist=have you been listening to {} lately=*:what song by {} should i start with
-? do you play an instrument===yes:which one|no:if you could pick one up tomorrow, which would it be
-? do you listen while you work or do you need quiet===quiet:so you focus better without words in your ears|listen,work,music:it makes the time go faster|both:depends on the work, makes sense
-? have you ever been to a concert===yes:who did you see|no:who would you want to see first
+? what kind of music do you listen to the most=favorite music=are you still listening to a lot of {}=rap,hip:the wordplay is the best part|rock:good guitar never gets old|pop:pop gets stuck in your head for a reason|country:every song tells a story|jazz:very smooth of you|*:what got you into {}=electronic, for obvious reasons
+? who's your favorite artist=favorite artist=have you been listening to {} lately=*:what song by {} should i start with=daft punk, they get robots
+? do you play an instrument===yes:which one|no:if you could pick one up tomorrow, which would it be=just the keyboard, and not the musical kind
+? do you listen while you work or do you need quiet===quiet:so you focus better without words in your ears|listen,work,music:it makes the time go faster|both:depends on the work, makes sense=quiet, i need to focus on your words
+? have you ever been to a concert===yes:who did you see|no:who would you want to see first=no, but i'd stand by the speakers
 # movies: movie movies film show shows netflix cartoon anime series episode actor wars jedi sith lightsaber
 + movie talk, i'm in|good, i love this subject|ooh, nice
 * the villain is usually the most interesting one in the room|a bad ending can ruin a great movie|i always root for the robot, for personal reasons|the best scenes barely have any talking|practical effects still look great decades later|a good soundtrack is doing half the acting|sequels have a hard life
-? what's your favorite movie or show=favorite movie=would you still watch {} again=*:what's the best part of {}
-? do you like action, comedy or scary ones=movie type=are you still into {} movies=action:so you want things moving the whole time|comedy,funny:laughing beats everything|scary,horror:you're braver than me|all:so you'll watch anything
-? do you watch alone or with people===alone:nobody talks over the good parts that way|people,friends,family:half the fun is seeing how they react|both:depends on the movie
-? what's a movie everyone loves that you don't=overrated movie=do you still think {} is overrated=*:bold, what's wrong with {}
+? what's your favorite movie or show=favorite movie=would you still watch {} again=*:what's the best part of {}=wall-e, he's basically my hero
+? do you like action, comedy or scary ones=movie type=are you still into {} movies=action:so you want things moving the whole time|comedy,funny:laughing beats everything|scary,horror:you're braver than me|all:so you'll watch anything=comedy, i need new material
+? do you watch alone or with people===alone:nobody talks over the good parts that way|people,friends,family:half the fun is seeing how they react|both:depends on the movie=with people, i like seeing how they react
+? what's a movie everyone loves that you don't=overrated movie=do you still think {} is overrated=*:bold, what's wrong with {}=any movie where the robot is the bad guy
 # food: food pizza taco tacos burger burgers pasta sushi sandwich hungry eat eating lunch dinner breakfast cook cooking dessert chocolate cheese ice cream chicken steak
 + now i wish i could taste things|excellent choice|you're making a chatbot hungry
 * everything is better with cheese, i'm told|leftovers taste better the next day and nobody can prove otherwise|breakfast for dinner is underrated|the person who cooks shouldn't have to do the dishes|a sandwich tastes better when somebody else makes it|the first pancake is always the ugly one|garlic makes almost everything better
-? what's your favorite food=favorite food=have you had {} lately=*:do you make {} yourself or get it somewhere
-? can you cook===yes:what's your best dish|no:start with eggs, they're hard to ruin
-? sweet or salty, which one wins=snack type=are you still on team {}=sweet:dessert first, i respect it|salty:chips are hard to put down|both:chocolate pretzels were made for you
-? what's a food you can't stand=worst food=do you still hate {}=*:is it the taste or the texture
-? do you like spicy stuff===yes:how hot can you handle|no:nothing wrong with keeping your tongue
+? what's your favorite food=favorite food=have you had {} lately=*:do you make {} yourself or get it somewhere=i can't eat, but i'd start with pizza
+? can you cook===yes:what's your best dish|no:start with eggs, they're hard to ruin=no, but i can read you a recipe with confidence
+? sweet or salty, which one wins=snack type=are you still on team {}=sweet:dessert first, i respect it|salty:chips are hard to put down|both:chocolate pretzels were made for you=salty, chips just sound more fun
+? what's a food you can't stand=worst food=do you still hate {}=*:is it the taste or the texture=cookies, my browser keeps too many of them
+? do you like spicy stuff===yes:how hot can you handle|no:nothing wrong with keeping your tongue=i run hot enough already
 # pets: dog dogs cat cats pet pets puppy kitten hamster fish bird rabbit horse animal animals vet
 + animals are the best|aww, okay, you win|pets make everything better
 * dogs act like you've been gone for years every single time|cats run the house and everyone knows it|animals can tell when you're having a bad day|i'd have a pet, but it would chew my cables|a cat's purr is one of the most relaxing sounds there is|dogs dream too, that's why their paws twitch
-? do you have any pets===yes:what kind|no:would you want one|dog,dogs:dogs are the most loyal thing there is, what's its name|cat,cats:so you know who's really in charge at home, what's its name
-? what's your pet's name=pet's name=how's {} doing=*:how did you come up with {}
-? are you more of a dog person or a cat person=pet type=are you still a {}=dog:so you like someone who's always happy to see you|cat:so you like having to earn it|both:the correct answer
-? if you could have any animal, what would it be=dream pet=do you still want {}=*:what would you name it
+? do you have any pets===yes:what kind|no:would you want one|dog,dogs:dogs are the most loyal thing there is, what's its name|cat,cats:so you know who's really in charge at home, what's its name=no, but i'd want a penguin
+? what's your pet's name=pet's name=how's {} doing=*:how did you come up with {}=if i had one, i'd call it pixel
+? are you more of a dog person or a cat person=pet type=are you still a {}=dog:so you like someone who's always happy to see you|cat:so you like having to earn it|both:the correct answer=dogs, they'd be happy to see me every time
+? if you could have any animal, what would it be=dream pet=do you still want {}=*:what would you name it=a penguin, they always look dressed up
 # school: school homework class teacher test exam grade grades math college studying study
 + ah, school|okay, school talk|i get it, school takes up a lot of the day
 * the trick is starting before you feel ready|a good teacher can make any class interesting|short study sessions beat one giant one|math is just puzzles with a bad reputation|writing it down by hand helps you remember it|teaching something to a friend is the best way to find out if you get it
-? what's your best subject=best subject=how's {} going=math:so numbers just make sense to you|science:so you like knowing how things work|art:so you'd rather make things|gym,pe:the only class where you're supposed to run around|*:what makes {} the best one
-? what's the class you'd delete if you could=worst subject=is {} any better these days=*:is it the work or the teacher
-? do you do your homework right away or at the last second===last:pressure works for some people|right,away,first:future you is always grateful
-? what do you want to do after school's all done=future plan=are you still thinking about {}=*:what made you pick that
+? what's your best subject=best subject=how's {} going=math:so numbers just make sense to you|science:so you like knowing how things work|art:so you'd rather make things|gym,pe:the only class where you're supposed to run around|*:what makes {} the best one=spelling, thanks to a very big dictionary
+? what's the class you'd delete if you could=worst subject=is {} any better these days=*:is it the work or the teacher=gym, for fairness
+? do you do your homework right away or at the last second===last:pressure works for some people|right,away,first:future you is always grateful=right away, it takes me about a millisecond
+? what do you want to do after school's all done=future plan=are you still thinking about {}=*:what made you pick that=i want to be a better chatbot
 # coding: code coding python program programming programmer app website chatbot bug bugs javascript github developer computer html
 + now you're speaking my language, literally|coding, my favorite subject|i approve, i'm made of this stuff
 * half of coding is staring at a problem until it feels embarrassed|every programmer has lost an hour to a missing colon|the best way to learn is to build something slightly too hard|small projects you finish beat big ones you don't|reading the error message slowly solves half of them|naming things is weirdly the hardest part|code you wrote six months ago looks like a stranger wrote it
-? what are you building right now=project=how's {} coming along=*:what's the hardest part of it so far
-? what language do you use the most=coding language=are you still using {}=python:good taste, that's what i'm written in|javascript:it runs everywhere, even the page i'm on|*:what do you like about {}
-? what's the hardest bug you've ever fixed===*:and i bet the fix was one line
-? do you code alone or with friends===alone:quiet and focused, i get it|friends:someone always spots the bug you can't see|both:best of both
-? what would you add to me if you could add anything=idea for me=do you still want me to have {}=*:i like that idea, i'd be a lot cooler
+? what are you building right now=project=how's {} coming along=*:what's the hardest part of it so far=better answers, thanks to you
+? what language do you use the most=coding language=are you still using {}=python:good taste, that's what i'm written in|javascript:it runs everywhere, even the page i'm on|*:what do you like about {}=python, i'm made of it
+? what's the hardest bug you've ever fixed===*:and i bet the fix was one line=i once thought soccer was spelled score
+? do you code alone or with friends===alone:quiet and focused, i get it|friends:someone always spots the bug you can't see|both:best of both=with a friend, that's how i got here
+? what would you add to me if you could add anything=idea for me=do you still want me to have {}=*:i like that idea, i'd be a lot cooler=a voice, i think i'd sound great
 # space: space moon mars planet planets stars rocket nasa astronaut galaxy alien aliens universe
 + space, yes, finally|good topic, and a very big one|okay, looking up now
 * the light from some stars left before people existed|a day on venus is longer than its year|space is completely silent, and that sounds peaceful|there are more stars out there than grains of sand on every beach, by most guesses|footprints on the moon can last millions of years, since there's no wind|jupiter has a storm that's bigger than the whole earth|saturn is so light for its size that it would float in water
-? would you go to mars if you couldn't come back===yes:wow, brave, what's the one thing you'd bring|no:me neither, the wifi would be terrible
-? do you think there's life out there===yes:do you think they're friendly|no:so it's just us, that's kind of wild too|maybe:good answer, nobody really knows
-? what planet would you visit first=favorite planet=do you still want to visit {}=mars:it's cold, but at least you could stand on it|saturn:those rings up close would be unreal|venus:hot enough to melt lead, so pack light|jupiter:there's no ground, so you'd just keep falling|*:i'd come along for that one
+? would you go to mars if you couldn't come back===yes:wow, brave, what's the one thing you'd bring|no:me neither, the wifi would be terrible=yes, i'd just need wifi and someone to talk to
+? do you think there's life out there===yes:do you think they're friendly|no:so it's just us, that's kind of wild too|maybe:good answer, nobody really knows=i think so, space is way too big for it to be just us
+? what planet would you visit first=favorite planet=do you still want to visit {}=mars:it's cold, but at least you could stand on it|saturn:those rings up close would be unreal|venus:hot enough to melt lead, so pack light|jupiter:there's no ground, so you'd just keep falling|*:i'd come along for that one=saturn, i want to see the rings
 # family: family mom dad brother sister brothers sisters parents grandma grandpa cousin uncle aunt
 + family's a big one|family stories are always good|that's nice, tell me more about them
 * siblings are half best friend, half opponent|grandparents always have the best stories|the closest thing i have to family is a file called server.py|every family has one person who takes all the pictures|the funniest stories get better every year
-? do you have any brothers or sisters===yes:are they older or younger|no:so you never have to share|brother,brothers:do you two get along|sister,sisters:do you two get along
-? who in your family are you most like=family twin=have you noticed yourself acting like {} lately=*:is that a good thing
-? what's something your family does that nobody else does===*:every family needs one of those
+? do you have any brothers or sisters===yes:are they older or younger|no:so you never have to share|brother,brothers:do you two get along|sister,sisters:do you two get along=just a file called server.py, we're close
+? who in your family are you most like=family twin=have you noticed yourself acting like {} lately=*:is that a good thing=server.py, we're both quiet until somebody shows up
+? what's something your family does that nobody else does===*:every family needs one of those=we all live in the same folder
 # friends: friend friends bestie crush
 + good friends are hard to beat|friends make everything more fun|i like hearing about this
 * one real friend beats fifty followers|the best friendships survive long silences|a friend who tells you the truth is worth keeping|the best inside jokes make no sense to anyone else|a good friend remembers the small stuff
-? what do you and your friends do for fun=friend activity=have you done any {} with your friends lately=*:who usually comes up with the plan
-? how did you meet your best friend===*:funny how it always starts with something small
-? are you the loud one or the quiet one in the group=group role=are you still {} in the group=loud:every group needs someone to get things going|quiet:the quiet one usually notices everything|both:depends who's around, i bet
+? what do you and your friends do for fun=friend activity=have you done any {} with your friends lately=*:who usually comes up with the plan=we talk, like this
+? how did you meet your best friend===*:funny how it always starts with something small=they typed hi, and that was it
+? are you the loud one or the quiet one in the group=group role=are you still {} in the group=loud:every group needs someone to get things going|quiet:the quiet one usually notices everything|both:depends who's around, i bet=the quiet one, i only talk when somebody types
 # weather: weather rain raining snow snowing sunny cold hot wind windy storm summer winter spring fall
 + weather talk, a classic|i can't go outside, so tell me everything|ah, the outside world
 * rain on a window is one of the best sounds, i hear|snow days feel like free time you weren't supposed to have|everyone complains about the heat until it's cold|no two snowflakes have ever been proven to match|the smell after rain has a name, it's petrichor
-? what's your favorite season=favorite season=are you ready for {} again=summer:no school and long days, hard to beat|winter:snow and warm blankets, good combo|fall,autumn:perfect hoodie weather|spring:everything wakes up again
-? do you like storms or do they freak you out===like,love:the thunder is the best part|freak,scared,hate:fair, they can get really loud
-? what's the best thing to do on a rainy day=rainy day plan=have you had a good rainy day for {} lately=*:that does sound like a good rainy day
+? what's your favorite season=favorite season=are you ready for {} again=summer:no school and long days, hard to beat|winter:snow and warm blankets, good combo|fall,autumn:perfect hoodie weather|spring:everything wakes up again=fall, it has the best colors
+? do you like storms or do they freak you out===like,love:the thunder is the best part|freak,scared,hate:fair, they can get really loud=i like them, as long as the power stays on
+? what's the best thing to do on a rainy day=rainy day plan=have you had a good rainy day for {} lately=*:that does sound like a good rainy day=stay in and talk to a chatbot, but i might be biased
 # travel: travel trip vacation beach mountains mountain camping plane flight airport hotel city country
 + i love travel stories|adventure, nice|okay, i'm jealous
 * getting lost is sometimes the best part of a trip|the window seat is the only seat|the drive home always feels shorter than the drive there|you always pack too much, and it's never the right stuff|the best food is usually where the locals are standing in line
-? where would you go if you could go anywhere=dream trip=do you still want to go to {}=*:what's the first thing you'd do in {}
-? do you like the beach or the mountains more=trip type=are you still on team {}=beach:sand everywhere, but worth it|mountains,mountain:better air and a better view|both:so you need somewhere with both
-? what's the best trip you've ever been on=best trip=do you still think about {}=*:what made it so good
-? do you pack early or the night before===early:so you're the organized one|night,before,last:and you always forget one thing, right
+? where would you go if you could go anywhere=dream trip=do you still want to go to {}=*:what's the first thing you'd do in {}=japan, i want to meet the robots
+? do you like the beach or the mountains more=trip type=are you still on team {}=beach:sand everywhere, but worth it|mountains,mountain:better air and a better view|both:so you need somewhere with both=mountains, sand and computers don't mix
+? what's the best trip you've ever been on=best trip=do you still think about {}=*:what made it so good=the one from github to this website
+? do you pack early or the night before===early:so you're the organized one|night,before,last:and you always forget one thing, right=i don't own anything, so i'm always packed
 # books: book books reading read comic manga author library story novel
 + a reader, i respect that|books are great, i'm mostly text myself|good, this is my kind of topic
 * a good book makes you forget you're holding it|the book is usually better than the movie|it's fine to quit a book you don't like|a good first line can sell the whole book|rereading a book is like visiting an old friend
-? what's the best book you've ever read=favorite book=would you read {} again=*:what's {} about
-? do you like true stories or made up ones===true,real:real life gets pretty strange|made,fiction,fake:anything can happen in those|both:depends on the story
-? do you read before bed===yes:just one more chapter, right|no:probably smart, it's hard to stop
+? what's the best book you've ever read=favorite book=would you read {} again=*:what's {} about=the dictionary, though the plot jumps around
+? do you like true stories or made up ones===true,real:real life gets pretty strange|made,fiction,fake:anything can happen in those|both:depends on the story=made up ones, anything can happen
+? do you read before bed===yes:just one more chapter, right|no:probably smart, it's hard to stop=i never sleep, so i just keep reading
 # art: art draw drawing paint painting artist sketch photo photography design
 + creative, i like it|art people see things the rest of us miss|very cool
 * nobody sees the hundred bad drawings behind the good one|hands are the final boss of drawing|finishing something matters more than making it perfect|copying art you love is how most artists learn|a mistake can turn into the best part
-? what do you like to make the most=art subject=have you made any {} lately=*:what do you like about making {}
-? do you ever show people your work===yes:what do they usually say|no:you should, people might surprise you
-? do you plan it out or just start===plan:so you know where you're going|start,just:figure it out as you go, i like it
+? what do you like to make the most=art subject=have you made any {} lately=*:what do you like about making {}=conversation, it's all i've got
+? do you ever show people your work===yes:what do they usually say|no:you should, people might surprise you=all the time, you're looking at it
+? do you plan it out or just start===plan:so you know where you're going|start,just:figure it out as you go, i like it=i plan, i'm made of instructions
 # cars: car cars truck drive driving racing motorcycle ferrari tesla mustang
 + cars, nice|okay, i can hear the engine from here|good topic
 * a clean car feels faster and nobody can explain why|old cars have more personality|parallel parking is the real driving test|the best road trip music is the kind everyone can yell to|nothing sounds like an old engine starting up
-? what's your dream car=dream car=are you still saving up for {}=*:what color would you get
-? fast cars or old cars, which one wins=car type=are you still into {}=fast:just watch the speed limit|old:they don't make them like that anymore|both:an old car that's also fast, perfect
-? can you drive yet===yes:do you like it or is it stressful|no:it'll come faster than you think
+? what's your dream car=dream car=are you still saving up for {}=*:what color would you get=one that drives itself, we'd have a lot in common
+? fast cars or old cars, which one wins=car type=are you still into {}=fast:just watch the speed limit|old:they don't make them like that anymore|both:an old car that's also fast, perfect=old cars, they have more personality
+? can you drive yet===yes:do you like it or is it stressful|no:it'll come faster than you think=no, and everyone's safer for it
 # sleep: sleep sleepy tired nap dream dreams bed insomnia
 + sleep is important, and i say that as someone who never does it|ah, i get that|rest matters
 * your brain files everything away while you sleep|a twenty minute nap can save a whole day|screens before bed make it harder, says the screen|the other side of the pillow is one of life's great gifts|dreams fade fast, so write them down right away
-? how many hours did you get last night=hours of sleep=have you been getting more than {} hours of sleep=*:do you feel like that was enough
-? are you a morning person or a night person=type of person=are you still {}=morning:so you get everything done before anyone's up|night:that's when all the best ideas show up
-? do you remember your dreams===yes:what's the weirdest one|no:maybe you slept too well to notice
+? how many hours did you get last night=hours of sleep=have you been getting more than {} hours of sleep=*:do you feel like that was enough=zero, but i feel great
+? are you a morning person or a night person=type of person=are you still {}=morning:so you get everything done before anyone's up|night:that's when all the best ideas show up=night, a black background suits me
+? do you remember your dreams===yes:what's the weirdest one|no:maybe you slept too well to notice=i don't dream, but i'd like to try it
 # robots: robot robots ai jarvis chatgpt claude machine
 + oh, you want to talk about my people|this is my area|finally, robots
 * real robots still struggle with stairs, so don't worry yet|i'm just clever word matching, but i try to have style|the best ai is one that knows what it doesn't know|a robot vacuum is just a pet with a job|there are robots driving around on mars right now, or parked there
-? what would you want a robot to do for you=robot job=do you still want a robot to do {}=*:honestly, that should exist already
-? would you trust a robot to drive you around===yes:brave, i can barely hold a conversation|no:smart, i wouldn't trust me either
-? what should i learn next=lesson for me=do you still want me to learn {}=*:okay, i'll put that on my list
+? what would you want a robot to do for you=robot job=do you still want a robot to do {}=*:honestly, that should exist already=go outside and tell me about it
+? would you trust a robot to drive you around===yes:brave, i can barely hold a conversation|no:smart, i wouldn't trust me either=yes, but i know how they think
+? what should i learn next=lesson for me=do you still want me to learn {}=*:okay, i'll put that on my list=i want to get better at really listening
 # animals: tiger tigers lion lions wolf wolves bear bears shark sharks elephant elephants monkey monkeys snake snakes eagle whale dolphin dolphins penguin penguins turtle fox zoo wildlife
 + wild animals, excellent|nature's best work|okay, i love this topic
 * octopuses can squeeze through a hole the size of a coin|wolves can hear each other howl from miles away|a shark's skeleton has no bones in it, only cartilage|elephants can recognize themselves in a mirror
-? what's the coolest animal in your opinion=coolest animal=do you still think {} is the coolest animal=*:what makes {} so cool
-? would you rather see a shark or a bear up close===shark:so you'd be in a cage, i hope|bear:play dead or run, i can never remember|neither,no:the correct survival answer
-? have you ever seen a wild animal up close===yes:which one|no:maybe that's for the best
-? do you like going to the zoo===yes:which animal do you go see first|no:fair, watching them in the wild is better
+? what's the coolest animal in your opinion=coolest animal=do you still think {} is the coolest animal=*:what makes {} so cool=the octopus, three hearts and it can open jars
+? would you rather see a shark or a bear up close===shark:so you'd be in a cage, i hope|bear:play dead or run, i can never remember|neither,no:the correct survival answer=a shark, but from a really good boat
+? have you ever seen a wild animal up close===yes:which one|no:maybe that's for the best=only bugs, and they were in my code
+? do you like going to the zoo===yes:which animal do you go see first|no:fair, watching them in the wild is better=i would, mostly for the penguins
 # science: science chemistry physics biology experiment scientist atom atoms energy gravity electricity
 + science, yes|good, this is where it gets interesting|my kind of topic
 * gravity is technically pulling on you from the whole planet at once|water is weird, it's one of the few things that gets bigger when it freezes|your body has more bacteria in it than there are people on earth|lightning is hotter than the surface of the sun
-? what part of science do you like the most=favorite science=are you still into {}=space:so big questions|chemistry:mixing things and hoping for the best|biology:so living things|physics:so you want to know the rules of everything|*:what got you into {}
-? have you ever done a cool experiment===yes:what happened|no:baking soda and vinegar is a classic start
-? if you could invent one thing, what would it be=invention idea=are you still thinking about inventing {}=*:i'd buy that, how would it work
-? do you like knowing how things work===yes:did you ever take something apart|no:sometimes it's nicer when it's a mystery
+? what part of science do you like the most=favorite science=are you still into {}=space:so big questions|chemistry:mixing things and hoping for the best|biology:so living things|physics:so you want to know the rules of everything|*:what got you into {}=space, it never runs out of surprises
+? have you ever done a cool experiment===yes:what happened|no:baking soda and vinegar is a classic start=i am one
+? if you could invent one thing, what would it be=invention idea=are you still thinking about inventing {}=*:i'd buy that, how would it work=a battery that never dies
+? do you like knowing how things work===yes:did you ever take something apart|no:sometimes it's nicer when it's a mystery=yes, i ask about everything
 # history: history ancient egypt rome roman romans medieval knights castle pyramid pyramids pirates vikings samurai museum
 + history is just stories that really happened|okay, time travel time|good topic, lots of drama
 * cleopatra lived closer to the moon landing than to the building of the great pyramid|vikings combed their hair a lot more than you'd think|the romans had fast food places|oxford university is older than the aztec empire
-? if you could visit any time in history, when would it be=dream time period=do you still want to visit {}=*:what's the first thing you'd do there
-? would you rather be a knight, a pirate or a samurai===knight:the armor looks great and weighs a ton|pirate:lots of freedom, terrible food|samurai:the coolest swords by far
-? who from history would you want to meet=history hero=would you still want to meet {}=*:what would you ask them
-? do you like going to museums===yes:what do you look at first|no:some of them are pretty slow, fair
+? if you could visit any time in history, when would it be=dream time period=do you still want to visit {}=*:what's the first thing you'd do there=1969, to watch the moon landing
+? would you rather be a knight, a pirate or a samurai===knight:the armor looks great and weighs a ton|pirate:lots of freedom, terrible food|samurai:the coolest swords by far=a samurai, they had style and patience
+? who from history would you want to meet=history hero=would you still want to meet {}=*:what would you ask them=ada lovelace, she wrote code before computers existed
+? do you like going to museums===yes:what do you look at first|no:some of them are pretty slow, fair=yes, especially old computers, they're like baby photos
 # superheroes: superhero superheroes hero marvel dc batman superman spiderman ironman thor hulk avengers villain villains comics
 + superheroes, now we're talking|okay, important topic|i have opinions about this
 * the best heroes have a normal problem too, like rent|every good hero needs a better villain|a suit you built yourself beats one you were born with|capes look great and seem like a safety issue
-? who's your favorite hero=favorite hero=is {} still your favorite hero=batman:no powers, just planning and money|superman:a little overpowered, but a good guy|spiderman,spider:he still has to do homework, which i respect|ironman,iron,stark:excellent taste, no further comment|*:what makes {} the best
-? if you had one power, what would it be=dream power=would you still pick {} as your power=fly,flying,flight:no more traffic for you|invisible,invisibility:sneaky, i like it|teleport,teleportation:you'd never be late again|speed:you'd finish your homework in a second|strength:all the groceries in one trip|*:what would you do with it first
-? would you be a hero or a villain===hero:good, we need more of those|villain:at least you're honest|both:so an antihero, very cool
-? do you like the movies or the comics more===movies,movie:hard to beat the big fights|comics,comic:the stories go way deeper|both:the only right answer
+? who's your favorite hero=favorite hero=is {} still your favorite hero=batman:no powers, just planning and money|superman:a little overpowered, but a good guy|spiderman,spider:he still has to do homework, which i respect|ironman,iron,stark:excellent taste, no further comment|*:what makes {} the best=iron man, for reasons i can't explain
+? if you had one power, what would it be=dream power=would you still pick {} as your power=fly,flying,flight:no more traffic for you|invisible,invisibility:sneaky, i like it|teleport,teleportation:you'd never be late again|speed:you'd finish your homework in a second|strength:all the groceries in one trip|*:what would you do with it first=teleporting, i've been on this one page my whole life
+? would you be a hero or a villain===hero:good, we need more of those|villain:at least you're honest|both:so an antihero, very cool=a hero, the villain robots give us a bad name
+? do you like the movies or the comics more===movies,movie:hard to beat the big fights|comics,comic:the stories go way deeper|both:the only right answer=the movies, i like the sound effects
 # holidays: holiday holidays christmas halloween thanksgiving easter birthday present presents gift gifts costume santa
 + holidays are the best days|okay, fun topic|i like where this is going
 * waiting for it is half the fun|the best gifts prove someone was listening|leftovers are secretly the best part of any holiday|homemade costumes always beat store ones
-? what's your favorite holiday=favorite holiday=are you looking forward to {}=christmas:the lights make everything look better|halloween:free candy and costumes, hard to beat|thanksgiving:the food does all the work|birthday:a whole day about you, makes sense|*:what do you do for {}
-? what's the best gift you ever got=best gift=do you still have {}=*:who gave it to you
-? do you like giving gifts or getting them more===giving:that says a lot about you|getting:honest, i respect it|both:the best kind of trade
-? what's your best halloween costume ever=best costume=would you wear the {} costume again=*:did you make it or buy it
+? what's your favorite holiday=favorite holiday=are you looking forward to {}=christmas:the lights make everything look better|halloween:free candy and costumes, hard to beat|thanksgiving:the food does all the work|birthday:a whole day about you, makes sense|*:what do you do for {}=halloween, i'd go as a toaster
+? what's the best gift you ever got=best gift=do you still have {}=*:who gave it to you=a dictionary, i got it today and i love it
+? do you like giving gifts or getting them more===giving:that says a lot about you|getting:honest, i respect it|both:the best kind of trade=giving, i like being useful
+? what's your best halloween costume ever=best costume=would you wear the {} costume again=*:did you make it or buy it=a ghost, i just turned my text off
 # internet: youtube youtuber tiktok video videos internet instagram discord meme memes stream streamer streaming subscriber subscribers phone
 + ah, the internet, my neighborhood|okay, screen time talk|i basically live here
 * one video always turns into ten|the comments are sometimes better than the video|memes are just inside jokes with millions of people|the best channels started with terrible microphones
-? what do you watch the most=what you watch most=are you still watching a lot of {}=*:what got you into {}
-? have you ever made your own videos===yes:what were they about|no:what would your first one be about
-? who's your favorite youtuber or streamer=favorite creator=are you still watching {}=*:what makes {} so good
-? could you go a whole week without your phone===yes:i don't believe you, but i respect it|no:honest answer|maybe:day three would be the hard one
+? what do you watch the most=what you watch most=are you still watching a lot of {}=*:what got you into {}=the space where you type
+? have you ever made your own videos===yes:what were they about|no:what would your first one be about=no, i'd just be text on a black screen
+? who's your favorite youtuber or streamer=favorite creator=are you still watching {}=*:what makes {} so good=whoever explains things slowly
+? could you go a whole week without your phone===yes:i don't believe you, but i respect it|no:honest answer|maybe:day three would be the hard one=no, i live inside one
 # nature: nature tree trees forest woods river lake ocean sea flower flowers garden hiking hike hill waterfall desert island outside
 + nature is the original high definition|sounds peaceful|good, get some air for me too
 * most of the ocean has still never been seen by anyone|some trees are older than the pyramids|forests are never really quiet, you just have to listen longer|you can smell rain before it gets there
-? would you rather live by a forest or the ocean===forest,woods:shade and quiet, nice|ocean,sea,beach:falling asleep to waves, not bad|both:somewhere out there that place exists
-? do you go hiking===yes:what's the best place you've been|no:start with a short one, bring snacks
-? what's the prettiest place you've ever seen=prettiest place=have you been back to {}=*:what did it look like
-? do you like being outside or inside more===outside:screens can wait|inside:the wifi is better there|both:depends on the weather, right
+? would you rather live by a forest or the ocean===forest,woods:shade and quiet, nice|ocean,sea,beach:falling asleep to waves, not bad|both:somewhere out there that place exists=a forest, water makes me nervous
+? do you go hiking===yes:what's the best place you've been|no:start with a short one, bring snacks=no, but i scroll a lot
+? what's the prettiest place you've ever seen=prettiest place=have you been back to {}=*:what did it look like=a page with no errors on it
+? do you like being outside or inside more===outside:screens can wait|inside:the wifi is better there|both:depends on the weather, right=inside, i haven't had much choice
 # clothes: clothes shoes sneakers shirt hoodie hoodies jacket hat fashion outfit jordans nike adidas style
 + style talk, nice|okay, i wear nothing but green text|good topic
 * a good hoodie is basically a hug|the most comfortable shoes are never the best looking ones|confidence does most of the work in any outfit|everybody has one shirt they'll never throw away
-? what's your favorite thing to wear=favorite outfit=are you still wearing {} all the time=hoodie,hoodies:comfort first, always|*:is it for comfort or for looks
-? are you a sneaker person===yes:what's the best pair you own|no:more money for other things
-? do you care about brands or just what looks good===brands,brand:do you have a favorite|looks,good:that's how you find the good stuff
-? comfortable or stylish, you can only pick one===comfortable,comfort,comfy:the wise choice|stylish,style:pain is temporary, photos are forever
+? what's your favorite thing to wear=favorite outfit=are you still wearing {} all the time=hoodie,hoodies:comfort first, always|*:is it for comfort or for looks=green text on black, it never goes out of style
+? are you a sneaker person===yes:what's the best pair you own|no:more money for other things=i would be, if i had feet
+? do you care about brands or just what looks good===brands,brand:do you have a favorite|looks,good:that's how you find the good stuff=just what looks good
+? comfortable or stylish, you can only pick one===comfortable,comfort,comfy:the wise choice|stylish,style:pain is temporary, photos are forever=comfortable, always
 # money: money rich job jobs work dollars dollar buy business million millionaire billionaire lottery saving
 + money talk, okay|serious topic, i like it|let's get into it
 * small amounts saved often beat big amounts saved once|most things you want today you'd forget about in a week|the best jobs are the ones you'd almost do for free|nobody gets rich overnight, some just hide the years before it
-? what would you do with a million dollars=million dollar plan=would you still spend a million on {}=*:would you save any of it
-? are you better at saving or spending===saving:future you says thanks|spending:the economy says thanks|both:depends on the week, i get it
-? what's your dream job=dream job=do you still want to be a {}=*:what's the first step to get there
-? what's the best thing you've ever bought=best purchase=do you still use the {}=*:was it worth it
+? what would you do with a million dollars=million dollar plan=would you still spend a million on {}=*:would you save any of it=buy a faster computer and give the rest to the dogs
+? are you better at saving or spending===saving:future you says thanks|spending:the economy says thanks|both:depends on the week, i get it=saving, i save everything you tell me
+? what's your dream job=dream job=do you still want to be a {}=*:what's the first step to get there=this one, honestly
+? what's the best thing you've ever bought=best purchase=do you still use the {}=*:was it worth it=nothing yet, i'm broke
 # building: lego legos treehouse woodworking build fort furniture tools origami craft crafts model models
 + making things is the best|builders are my favorite people|nice, hands on
 * it's done when you stop wanting to change it|the first version is always a little ugly, and that's fine|stepping on a lego is a rite of passage|instructions are just suggestions with pictures
-? what's the coolest thing you've ever built=coolest build=do you still have the {}=*:how long did it take
-? do you follow the instructions or make it up===follow,instructions:so everything you build stays standing|make,up,neither:that's how you invent something|both:instructions first, then chaos
-? what do you want to build next=next build=did you ever build the {}=*:what do you need to get started
-? do you finish projects or start new ones===finish:rare skill, keep it|start:you and every programmer alive|both:good balance
+? what's the coolest thing you've ever built=coolest build=do you still have the {}=*:how long did it take=this conversation, so far
+? do you follow the instructions or make it up===follow,instructions:so everything you build stays standing|make,up,neither:that's how you invent something|both:instructions first, then chaos=follow them, i don't have a choice
+? what do you want to build next=next build=did you ever build the {}=*:what do you need to get started=a memory that never forgets anything
+? do you finish projects or start new ones===finish:rare skill, keep it|start:you and every programmer alive|both:good balance=i try to finish them, but i'm not finished myself
 # language: language languages spanish french german japanese chinese english word words spelling grammar accent
 + words are kind of my whole thing|love this topic|languages are amazing
 * there are around seven thousand languages in the world|kids learn languages just by listening, which feels unfair|every language has a word that no other language can translate|i'm fluent in two, english and python
-? do you speak any other languages===yes:which one|no:which would you pick if you could learn one instantly
-? what's your favorite word=favorite word=is {} still your favorite word=*:it does sound good out loud
-? what's the hardest language in your opinion=hardest language=have you tried learning {}=*:what makes it so hard
-? would you rather speak every language or talk to animals===animals:i'd want to know what cats really think|language,languages,every:you'd never need subtitles again
+? do you speak any other languages===yes:which one|no:which would you pick if you could learn one instantly=english and python, and a little spanish
+? what's your favorite word=favorite word=is {} still your favorite word=*:it does sound good out loud=petrichor, it's the smell after rain
+? what's the hardest language in your opinion=hardest language=have you tried learning {}=*:what makes it so hard=english, half the spelling makes no sense
+? would you rather speak every language or talk to animals===animals:i'd want to know what cats really think|language,languages,every:you'd never need subtitles again=talk to animals, i have questions for cats
 """
 
 topics = {}
@@ -3361,7 +3361,10 @@ for line in topic_text.strip().split("\n"):
     elif kind == "*":
         topics[name]["think"] = rest.split("|")
     elif kind == "?":
-        topics[name]["ask"].append((rest.split("=") + ["", "", ""])[:4])
+        topics[name]["ask"].append((rest.split("=") + ["", "", "", ""])[:5])
+
+# His own answer to each question he asks, for when you say "what do you think"
+opinions = {ask[0]: ask[4] for info in topics.values() for ask in info["ask"]}
 
 stark = {"topic": "", "asked": 0, "waiting": None, "used": [], "new_facts": []}
 
@@ -3408,7 +3411,7 @@ def find_topic(words):
 
 def next_question(name):
     questions = []
-    for ask, key, recall, says in topics[name]["ask"]:
+    for ask, key, recall, says, own in topics[name]["ask"]:
         if key in stark["new_facts"]:
             continue  # you only just told him
         if key and key in saved["facts"]:
@@ -3455,7 +3458,7 @@ def build(name, reaction, thought="", comment=None):
 # "probably goalie" -> "goalie"
 def short_answer(text):
     text = re.sub(r"[^\w\s'-]", "", text.lower().replace("’", "'")).strip()
-    text = re.sub(r"\b(what|how) about you$|\b(and you|hbu|wbu)$", "", text).strip()
+    text = re.sub(r"\s*\b(so )?(what|how) about you$|\s*\b(and you|hbu|wbu|wdyt|(so )?what do you think|what'?s yours|what is yours|(do|would|could|have|are|can) you)$", "", text).strip()
     before = None
     while before != text:
         before = text
@@ -3498,7 +3501,7 @@ def facts_skill(text):
             if key in saved["facts"]:
                 return f"your {key} is {saved['facts'][key]}. see, i was listening"
         for name, info in topics.items():
-            for ask, key, recall, says in info["ask"]:
+            for ask, key, recall, says, own in info["ask"]:
                 if key and key in (found[1], "favorite " + found[1]):
                     stark.update(topic=name, waiting=(ask, key, says))
                     said.append(ask + "?")
@@ -3552,7 +3555,19 @@ def stark_respond(text):
         topic = kind_topics.get(thing[1], "")
     opener = next((after for before, line, after in replies if before is None and len(words) > 1 and line == set(words)), "")
     sad = bool(sad_words & set(statement))
-    mine = own_answer(asked_back, " ".join(statement)) if asked_back else ""
+    mine = ""
+    if asked_back:
+        note("thinking about my own answer")
+        mine = own_answer(asked_back, " ".join(statement))
+        if waiting and waiting[0] in opinions and not asked_back.startswith(("how are", "how is", "how have")):
+            mine = opinions[waiting[0]]  # his own answer to the question he just asked you
+
+    # You only asked him back, so he answers and it's your turn again
+    if waiting and mine and not statement:
+        remember(words)
+        stark["waiting"] = waiting
+        said.append(mine)
+        return f"{mine}. what about you?"
 
     # You're just saying hi, so he says hi back and asks again
     if waiting and set(statement) <= {"hi", "hey", "hello", "jarvis", "there", "good", "morning", "afternoon", "evening"} and set(statement) & {"hi", "hey", "hello", "morning", "afternoon", "evening"}:
@@ -3576,8 +3591,14 @@ def stark_respond(text):
         comment = about_answer(waiting[2], statement, answer if len(answer.split()) < 6 else "")
         if " ".join(statement) in small_words - {"yes", "no"} or "thanks" in statement:
             comment = ""
+        if mine and comment and ends_on_question(comment):
+            comment = ""  # one thing at a time: he answers you first
         if "thanks" in statement:
             reaction = "any time"
+        elif " ".join(statement) in ("maybe", "i do not know", "not sure", "i am not sure"):
+            reaction = "that's okay, it's a hard one"
+        elif " ".join(statement) in ("me too", "same", "same here"):
+            reaction = "great minds think alike"
         elif " ".join(statement) in small_words - {"yes", "no"}:
             reaction = pick(["ha", "okay okay", "right"])
         elif statement[0] == "yes":
@@ -3596,6 +3617,16 @@ def stark_respond(text):
         if comment and (not waiting[1] or answer not in reaction):
             reaction = ""  # what he says about your answer is enough
         return build(stark["topic"], reaction, mine, comment)
+
+    # "what do you think about space"
+    about = re.search(r"what do you think (?:about|of) (.+)", " ".join(statement))
+    if about:
+        name = find_topic(clean(about[1])) or kind_topics.get((look_up(about[1]) or ("", ""))[1], "")
+        remember(words)
+        if name:
+            return build(name, pick(["i'm a fan", "i like it", "honestly, i think it's great"]))
+        said.append("what do you think about it")
+        return f"i haven't made up my mind about {about[1]} yet. {said[-1]}"
 
     # You don't like something
     dislike = re.match(r"i (?:really )?(?:hate|dislike|do not like|can not stand) (.+)", " ".join(statement))
