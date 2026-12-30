@@ -3041,11 +3041,36 @@ def sentences(text):
     return [part.strip() for part in re.split(r"(?<=[a-z0-9\"'%][a-z0-9\"'%)][.!?])\s+(?=[A-Z0-9\"'])", text) if part.strip()]
 
 small_talk_words = set("a an the is are was were be been do does did can could will would should of in on at to for from by with and or what who when where why how which whose many much long old tall far big it its this that there their they he she his her i you me my your tell about explain define describe search happened".split())
-same_meaning = [{"won", "win", "wins", "winner", "winners", "champion", "champions", "victory", "winning"}, {"made", "make", "makes", "created", "creator", "invented", "invent", "founded", "founder", "developed", "released", "built", "wrote", "written"},
+same_meaning = [{"won", "win", "wins", "winner", "winners", "champion", "champions", "victory", "winning"}, {"made", "make", "makes", "created", "creator", "invented", "invent", "founded", "founder", "developed", "released", "built", "wrote", "written", "patent", "patented", "patenting", "credited"},
                 {"born", "birthday"}, {"died", "die", "death"}, {"start", "started", "began", "begin", "founded", "released"}]
 
 def key_words(text):
     return [word for word in re.findall(r"[a-z0-9']+", plain(text)) if word not in small_talk_words]
+
+# The sentence on a page that best answers a question, or None if nothing on it looks like an answer
+def find_sentence(page, kind, wanted, place):
+    title = set(key_words(page["title"]))
+    words = set(wanted) - title  # the page is already about its title
+    verbs = set().union(*(group for group in same_meaning if set(wanted) & group))
+    words -= verbs
+    # What the answer should look like
+    looks_right = {"when": r"\b(1\d{3}|20\d\d)\b", "what year": r"\b(1\d{3}|20\d\d)\b", "why": r"\b(because|due to|caused|result|comes? from|since|so that)\b",
+                   "how many": r"\d", "how much": r"[$€£]|\d", "how old": r"\b(1\d{3}|20\d\d|years)\b", "how fast": r"\d.*\b(km/h|mph|m/s|kilomet\w+ per|miles per)", "how heavy": r"\d.*\b(kg|kilograms?|pounds|lb|tonnes?|tons?|grams?)\b",
+                   "who": r"."}.get(kind, r"\d[\d,.]* ?((m|b)illion )?(m|km|cm|ft|mi|feet|foot|inches|met(er|re)s?|kilomet(er|re)s?|miles?|light.years?|square)\b")
+    lines = sentences(page["extract"])
+    best = None
+    for number, line in enumerate(lines):
+        line_words = set(re.findall(r"[a-z0-9']+", plain(line)))
+        hits = len(words & line_words)
+        verb_hits = len(verbs & line_words)
+        if not re.search(looks_right, line) or (words and not hits and not verb_hits) or (verbs and not verb_hits):
+            continue
+        if kind == "why" and words and hits < len(words):
+            continue
+        points = 2 * hits + 3 * verb_hits + (3 if verb_hits and line_words & {"champion", "champions", "championship", "first"} else 0) - place - number * 0.05
+        if best is None or points > best[0]:
+            best = (points, lines, number)
+    return best
 
 def web_answer(asked, topic=""):
     query = topic or " ".join(key_words(asked))
@@ -3061,32 +3086,18 @@ def web_answer(asked, topic=""):
         pages = [page for page in pages if not re.search(r"\b(is|was) (an?|the) [^.]{0,60}\b(song|single|album|film|movie|novel|episode|band|play|book|series)\b", page["extract"][:300])]
     if not pages:
         return None
-    best = pages[0]
-    lines = sentences(best["extract"])
-    if not lines:
-        return None
-    chosen = 0
+    lines, chosen, sure = sentences(pages[0]["extract"]), 0, True
     # "when", "how many" and "who won" need the sentence with the answer, not just the first one
     kind = re.match(r"(when|what year|why|how (?:many|much|old|tall|long|far|big|high|fast|deep|heavy)|who (?!is\b|was\b|are\b))", plain(asked))
     if kind:
-        kind = kind[1].strip()
-        title = set(key_words(best["title"]))
-        words = set(wanted) - title or set(wanted)  # the page is already about the title
-        verbs = set().union(*(group for group in same_meaning if words & group))
-        # What the answer should look like
-        looks_right = {"when": r"\b(1\d{3}|20\d\d)\b", "what year": r"\b(1\d{3}|20\d\d)\b", "why": r"\b(because|due to|caused|result|comes? from|since|so that)\b",
-                       "how many": r"\d", "how much": r"[$€£]|\d", "how old": r"\b(1\d{3}|20\d\d|years)\b", "how fast": r"\d.*\b(km/h|mph|m/s|kilomet\w+ per|miles per)", "how heavy": r"\d.*\b(kg|kilograms?|pounds|lb|tonnes?|tons?|grams?)\b",
-                       "who": r"."}.get(kind, r"\d[\d,.]* ?(m|km|cm|ft|mi|feet|foot|inches|met(er|re)s?|kilomet(er|re)s?|miles?|light.years?|square)\b")
-
-        def score(line):
-            points = len(words & set(re.findall(r"[a-z0-9']+", plain(line))))
-            if verbs & set(re.findall(r"[a-z]+", plain(line))):
-                points += 5
-            return points + (4 if re.search(looks_right, line) else 0)
-        scores = [score(line) for line in lines]
-        # No sentence looks like an answer, so he just says what it is
-        if any(re.search(looks_right, line) for line in lines):
-            chosen = scores.index(max(scores))
+        found = [find_sentence(page, kind[1].strip(), wanted, place) for place, page in enumerate(pages)]
+        found = [result for result in found if result]
+        if found:
+            points, lines, chosen = max(found, key=lambda result: result[0])
+        else:
+            sure = False
+    if not lines:
+        return None
     reply = lines[chosen]
     if len(reply) > 320:
         reply = reply[:317].rsplit(" ", 1)[0] + "..."
@@ -3094,6 +3105,8 @@ def web_answer(asked, topic=""):
     # A short first sentence gets the next one too
     if len(reply) < 90 and more_to_say and len(more_to_say[0]) < 200:
         reply += " " + more_to_say.pop(0)
+    if not sure:
+        return "i couldn't find an exact answer, but here's what came up. " + fact(reply)
     return fact(reply)
 
 def more_skill(text):
