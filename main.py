@@ -2544,7 +2544,7 @@ question = ""        # what Jarvis is waiting to be taught an answer to
 
 # Things Jarvis keeps after you close him
 MEMORY_FILE = "memory.json"
-saved = {"name": "", "learned": []}
+saved = {"name": "", "learned": [], "model": "classic", "facts": {}, "likes": []}
 
 # Slang and words that mean the same thing
 same_words = {
@@ -2587,7 +2587,7 @@ def fix_typos(words):
         if word not in known_words and len(word) > 2 and word.isalpha():
             options = [known for known in known_words if known[0] == word[0] and abs(len(known) - len(word)) < 2]
             swapped = [known for known in options if sorted(known) == sorted(word)]  # paly -> play
-            close = get_close_matches(word, options, 1, 0.82) if len(word) > 3 else []
+            close = get_close_matches(word, options, 1, 0.87) if len(word) > 3 else []
             word = (close or swapped or [word])[0]
         fixed.append(word)
     return fixed
@@ -2711,7 +2711,8 @@ def forget_skill(text):
     if re.fullmatch(r"forget everything[.!]*", text):
         for asked, answer in list(saved["learned"]):
             unlearn(asked)
-        saved["name"] = ""
+        saved.update(name="", facts={}, likes=[])
+        stark.update(topic="", asked=0, waiting=None, new_facts=[])
         save_memory()
         return "okay, i forgot your name and everything you taught me"
     if re.fullmatch(r"forget (that|it)[.!]*", text) and saved["learned"]:
@@ -2899,14 +2900,448 @@ def respond(text):
     said.append(reply)
     return reply
 
+# ---------- Model Stark: talks longer, stays on a topic and remembers facts about you ----------
+
+# How each topic is written:
+#   # name: words that bring it up
+#   + first thing he says     * something he thinks     ? something he asks
+# A question can save your answer: ? question=what to call it=how he brings it up later
+topic_text = """
+# soccer: soccer goalie goalkeeper striker defender midfielder midfield winger penalty fifa messi ronaldo offside
++ soccer is the best|okay, now we're talking|a soccer person, i knew i liked you
+* it takes a wild amount of stamina, ninety minutes is a long time to run|i'd be a terrible goalie, i have no arms|one good pass can change a whole game|penalty kicks look easy until it's your turn
+? what position do you play=position=how's life as a {}
+? who's your favorite player=favorite player=is {} still your favorite player
+? what team do you cheer for=soccer team=how is {} doing lately
+? do you play on a team or just for fun
+? do you like playing or watching more
+# basketball: basketball dunk nba hoop hoops lebron curry rebound
++ basketball, nice|great sport|good taste
+* a last second shot is the best feeling in sports, or so i've read|being tall helps, but quick hands help more|i'd be great at stats and awful at dribbling
+? who's your favorite player=basketball player=is {} still your favorite basketball player
+? are you more of a shooter or a passer=basketball style=are you still more of a {}
+? do you play with friends
+? can you dunk yet
+# football: football quarterback touchdown nfl linebacker receiver
++ football, tough sport|nice, big hits and big plays|good pick
+* every play is basically a tiny chess match|quarterbacks have about three seconds to make a decision, that's faster than my typing|i'd get flattened in one play
+? what team do you cheer for=football team=how is {} doing this season
+? do you play or just watch
+? would you rather throw the touchdown or catch it
+# sports: sport sports baseball tennis hockey swimming running skating skateboarding skiing snowboarding golf volleyball gym workout
++ nice, staying active is a good look|sounds like a good time|that's awesome
+* the hardest part is always starting|practice when nobody is watching is what counts|my only exercise is running code
+? how long have you been doing that
+? what's the hardest part about it=hard part=is {} getting any easier
+? do you compete or just do it for fun
+? do you do it alone or with friends
+# games: game games gaming minecraft fortnite roblox xbox playstation nintendo switch mario zelda pokemon gamer steam
++ a gamer, excellent|okay, you have my full attention|games are the best use of a computer, besides me
+* the best games are easy to start and hard to put down|losing ten times and then winning once somehow makes it all worth it|i technically live inside a computer, so i'm one step away from being an npc|music in games doesn't get enough credit
+? what's your favorite game right now=favorite game=are you still playing {}
+? do you play alone or with friends
+? are you more into building, fighting or exploring=play style=are you still more into {}
+? what's the hardest game you've ever beaten=hardest game=would you ever go back and play {}
+? have you ever thought about making your own game
+# music: music song songs rap rock pop jazz band album singer guitar piano drums rapper concert spotify country
++ good music fixes almost anything|nice, music people are my kind of people|now that's a good topic
+* a great song can take you right back to a certain day|the drums are doing more work than anyone admits|i can't hear, but i imagine the bass is nice|some songs only make sense the fifth time you play them
+? what kind of music do you listen to the most=favorite music=are you still listening to a lot of {}
+? who's your favorite artist=favorite artist=have you been listening to {} lately
+? do you play an instrument
+? do you listen while you work or do you need quiet
+? have you ever been to a concert
+# movies: movie movies film show shows netflix cartoon anime series episode marvel actor wars jedi sith lightsaber batman spiderman
++ movie talk, i'm in|good, i love this subject|ooh, nice
+* the villain is usually the most interesting one in the room|a bad ending can ruin a great movie|i always root for the robot, for personal reasons|the best scenes barely have any talking
+? what's your favorite movie or show=favorite movie=would you still watch {} again
+? do you like action, comedy or scary ones=movie type=are you still into {} movies
+? do you watch alone or with people
+? what's a movie everyone loves that you don't=overrated movie=do you still think {} is overrated
+# food: food pizza taco tacos burger burgers pasta sushi sandwich hungry eat eating lunch dinner breakfast cook cooking dessert chocolate cheese ice cream chicken steak
++ now i wish i could taste things|excellent choice|you're making a chatbot hungry
+* everything is better with cheese, i'm told|leftovers taste better the next day and nobody can prove otherwise|breakfast for dinner is underrated|the person who cooks shouldn't have to do the dishes
+? what's your favorite food=favorite food=have you had {} lately
+? can you cook
+? sweet or salty, which one wins=snack type=are you still on team {}
+? what's a food you can't stand=worst food=do you still hate {}
+? do you like spicy stuff
+# pets: dog dogs cat cats pet pets puppy kitten hamster fish bird rabbit horse animal animals vet
++ animals are the best|aww, okay, you win|pets make everything better
+* dogs act like you've been gone for years every single time|cats run the house and everyone knows it|animals can tell when you're having a bad day|i'd have a pet, but it would chew my cables
+? do you have any pets
+? what's your pet's name=pet's name=how's {} doing
+? are you more of a dog person or a cat person=pet type=are you still a {}
+? if you could have any animal, what would it be=dream pet=do you still want {}
+# school: school homework class teacher test exam grade grades math science history college studying study
++ ah, school|okay, school talk|i get it, school takes up a lot of the day
+* the trick is starting before you feel ready|a good teacher can make any class interesting|short study sessions beat one giant one|math is just puzzles with a bad reputation
+? what's your best subject=best subject=how's {} going
+? what's the class you'd delete if you could=worst subject=is {} any better these days
+? do you do your homework right away or at the last second
+? what do you want to do after school's all done=future plan=are you still thinking about {}
+# coding: code coding python program programming programmer app website chatbot bug bugs javascript github developer computer html
++ now you're speaking my language, literally|coding, my favorite subject|i approve, i'm made of this stuff
+* half of coding is staring at a problem until it feels embarrassed|every programmer has lost an hour to a missing colon|the best way to learn is to build something slightly too hard|small projects you finish beat big ones you don't
+? what are you building right now=project=how's {} coming along
+? what language do you use the most=coding language=are you still using {}
+? what's the hardest bug you've ever fixed
+? do you code alone or with friends
+? what would you add to me if you could add anything=idea for me=do you still want me to have {}
+# space: space moon mars planet planets stars rocket nasa astronaut galaxy alien aliens universe
++ space, yes, finally|good topic, and a very big one|okay, looking up now
+* the light from some stars left before people existed|a day on venus is longer than its year|space is completely silent, which sounds peaceful|there are more stars out there than grains of sand on every beach, by most guesses
+? would you go to mars if you couldn't come back
+? do you think there's life out there
+? what planet would you visit first=favorite planet=do you still want to visit {}
+# family: family mom dad brother sister brothers sisters parents grandma grandpa cousin uncle aunt
++ family's a big one|family stories are always good|that's nice, tell me more about them
+* siblings are half best friend, half opponent|grandparents always have the best stories|the closest thing i have to family is a file called server.py
+? do you have any brothers or sisters
+? who in your family are you most like=family twin=have you noticed yourself acting like {} lately
+? what's something your family does that nobody else does
+# friends: friend friends bestie crush
++ good friends are hard to beat|friends make everything more fun|i like hearing about this
+* one real friend beats fifty followers|the best friendships survive long silences|a friend who tells you the truth is worth keeping
+? what do you and your friends do for fun=friend activity=have you done any {} with your friends lately
+? how did you meet your best friend
+? are you the loud one or the quiet one in the group=group role=are you still {} in the group
+# weather: weather rain raining snow snowing sunny cold hot wind windy storm summer winter spring fall
++ weather talk, a classic|i can't go outside, so tell me everything|ah, the outside world
+* rain on a window is one of the best sounds, i hear|snow days feel like free time you weren't supposed to have|everyone complains about the heat until it's cold
+? what's your favorite season=favorite season=are you ready for {} again
+? do you like storms or do they freak you out
+? what's the best thing to do on a rainy day=rainy day plan=have you had a good rainy day for {} lately
+# travel: travel trip vacation beach mountains mountain camping plane flight airport hotel city country
++ i love travel stories|adventure, nice|okay, i'm jealous
+* getting lost is sometimes the best part of a trip|the window seat is the only seat|the drive home always feels shorter than the drive there
+? where would you go if you could go anywhere=dream trip=do you still want to go to {}
+? do you like the beach or the mountains more=trip type=are you still on team {}
+? what's the best trip you've ever been on=best trip=do you still think about {}
+? do you pack early or the night before
+# books: book books reading read comic comics manga author library story novel
++ a reader, i respect that|books are great, i'm mostly text myself|good, this is my kind of topic
+* a good book makes you forget you're holding it|the book is usually better than the movie|it's fine to quit a book you don't like
+? what's the best book you've ever read=favorite book=would you read {} again
+? do you like true stories or made up ones
+? do you read before bed
+# art: art draw drawing paint painting artist sketch photo photography design
++ creative, i like it|art people see things the rest of us miss|very cool
+* nobody sees the hundred bad drawings behind the good one|hands are the final boss of drawing|finishing something matters more than making it perfect
+? what do you like to make the most=art subject=have you made any {} lately
+? do you ever show people your work
+? do you plan it out or just start
+# cars: car cars truck drive driving racing motorcycle ferrari tesla mustang
++ cars, nice|okay, i can hear the engine from here|good topic
+* a clean car feels faster and nobody can explain why|old cars have more personality|parallel parking is the real driving test
+? what's your dream car=dream car=are you still saving up for {}
+? fast cars or old cars, which one wins=car type=are you still into {}
+? can you drive yet
+# sleep: sleep sleepy tired nap dream dreams bed insomnia
++ sleep is important, and i say that as someone who never does it|ah, i get that|rest matters
+* your brain files everything away while you sleep|a twenty minute nap can save a whole day|screens before bed make it harder, says the screen
+? how many hours did you get last night=hours of sleep=have you been getting more than {} hours of sleep
+? are you a morning person or a night person=type of person=are you still {}
+? do you remember your dreams
+# robots: robot robots ai jarvis chatgpt claude machine
++ oh, you want to talk about my people|this is my area|finally, robots
+* real robots still struggle with stairs, so don't worry yet|i'm just clever word matching, but i try to have style|the best ai is one that knows what it doesn't know
+? what would you want a robot to do for you=robot job=do you still want a robot to do {}
+? would you trust a robot to drive you around
+? what should i learn next=lesson for me=do you still want me to learn {}
+"""
+
+topics = {}
+for line in topic_text.strip().split("\n"):
+    kind, rest = line[0], line[2:]
+    if kind == "#":
+        name, words = rest.split(": ")
+        topics[name] = {"words": set(words.split()), "react": [], "think": [], "ask": []}
+    elif kind == "+":
+        topics[name]["react"] = rest.split("|")
+    elif kind == "*":
+        topics[name]["think"] = rest.split("|")
+    elif kind == "?":
+        topics[name]["ask"].append((rest.split("=") + ["", ""])[:3])
+
+stark = {"topic": "", "asked": 0, "waiting": None, "used": [], "new_facts": []}
+
+yes_reactions = ["nice", "love that", "good answer", "i thought so"]
+no_reactions = ["fair enough", "no worries", "that's alright", "honest, i like it"]
+answer_reactions = ["{}, great pick", "{}, i respect that", "{}, good answer", "ooh, {}", "{}, noted"]
+small_words = {"yes", "no", "cool", "nice", "lol", "haha", "wow", "true", "thanks", "good", "great", "awesome", "same", "i know", "exactly", "really"}
+sad_words = {"sad", "died", "die", "dead", "hurt", "hate", "lost", "lose", "losing", "failed", "fail", "sick", "bad", "mad", "angry", "scared", "lonely", "worried", "stressed", "crying", "broke", "funeral", "hospital"}
+
+# Pick something he hasn't said lately
+def pick(options):
+    fresh = [option for option in options if option not in stark["used"]]
+    choice = random.choice(fresh or options)
+    stark["used"].append(choice)
+    del stark["used"][:-120]
+    return choice
+
+# Capital letters, question marks and full stops
+def polish(text):
+    done = []
+    for sentence in re.split(r"(?<=[.?!])\s+", text.strip()):
+        sentence = sentence.rstrip(".")
+        sentence = re.sub(r"\bi\b(?!\.)", "I", sentence)
+        sentence = re.sub(r"\b(jarvis|minecraft|fortnite|roblox|python|mars|venus)\b", lambda m: m[0].capitalize(), sentence)
+        sentence = sentence.replace("in the us", "in the US")
+        sentence = sentence[:1].upper() + sentence[1:]
+        if sentence and sentence[-1] not in "?!)":
+            sentence += "?" if ends_on_question(sentence) else "."
+        done.append(sentence)
+    return " ".join(done)
+
+def find_topic(words):
+    scores = {name: len(info["words"] & set(words)) for name, info in topics.items()}
+    if scores.get(stark["topic"]):
+        return stark["topic"]
+    best = max(scores, key=scores.get)
+    return best if scores[best] else ""
+
+def next_question(name):
+    questions = []
+    for ask, key, recall in topics[name]["ask"]:
+        if key in stark["new_facts"]:
+            continue  # you only just told him
+        if key and key in saved["facts"]:
+            ask, key = recall.format(saved["facts"][key]), ""  # he already knows, so he checks in on it
+        if ask not in stark["used"]:
+            questions.append((ask, key))
+    return random.choice(questions) if questions else None
+
+# Reaction + thought + question
+def build(name, reaction, thought=""):
+    if name != stark["topic"]:
+        stark["topic"], stark["asked"] = name, 0
+    thought = thought or pick(topics[name]["think"])
+    ask = next_question(name) if stark["asked"] < 4 else None
+    if ask:
+        stark["used"].append(ask[0])
+        stark["asked"] += 1
+        stark["waiting"] = ask
+    else:
+        ask = [pick(["so what else are you into", "what else do you want to talk about", "what else is going on with you"])]
+        stark["topic"], stark["waiting"] = "", None
+    said.append(ask[0] + "?")
+    return ". ".join(part for part in (reaction, thought, said[-1]) if part)
+
+# "probably goalie" -> "goalie"
+def short_answer(text):
+    text = re.sub(r"[^\w\s'-]", "", text.lower().replace("’", "'")).strip()
+    text = re.sub(r"\b(what|how) about you$|\b(and you|hbu|wbu)$", "", text).strip()
+    before = None
+    while before != text:
+        before = text
+        text = re.sub(r"^(um|well|oh|probably|maybe|definitely|mostly|just|like|i think|i guess|i play|i like|i love|i use|i'm|im|i am|i'd|i want|i hate|it's|its|it is|my favorite is|my favorite|to be|to|a|an|the|is|say|go to|in) ", "", text)
+    return text
+
+def save_fact(key, value):
+    saved["facts"][key] = value
+    stark["new_facts"].append(key)
+    save_memory()
+
+def save_like(thing):
+    if thing not in saved["likes"]:
+        saved["likes"].append(thing)
+        save_memory()
+
+# "i really like star wars" -> "star wars"
+def find_like(text):
+    found = re.match(r"(?:i|i'm|im|i am) (?:really |also |just )?(?:like|love|enjoy|play|into) ([\w' ]+)", text)
+    if not found or len(found[1].split()) > 4 or found[1].split()[0] in ("you", "u", "it", "that", "this", "him", "her", "them", "to", "with", "when"):
+        return ""
+    return found[1].strip()
+
+def facts_skill(text):
+    if re.search(r"\bwhat (do|did) (you|u) (know|remember|learn) about me\b", text):
+        facts = [f"your {key} is {value}" for key, value in saved["facts"].items()]
+        if saved["likes"]:
+            likes = saved["likes"][-5:]
+            facts.append("you like " + " and ".join(filter(None, [", ".join(likes[:-1]), likes[-1]])))
+        if saved["name"]:
+            facts.insert(0, f"your name is {saved['name']}")
+        return "here's what i've got. " + ". ".join(facts) if facts else "not much yet. tell me something about you"
+
+    found = re.fullmatch(r"(?:what'?s|what is|who'?s|who is) my ([\w' ]+?)[?.!]*", text)
+    if found:
+        for key in (found[1], "favorite " + found[1], found[1].replace("favorite ", "")):
+            if key in saved["facts"]:
+                return f"your {key} is {saved['facts'][key]}. see, i was listening"
+
+    found = re.fullmatch(r"my (favorite [\w ]+?|best subject|dream car|dog'?s name|cat'?s name|pet'?s name) is ([\w' -]+?)[.!]*", text)
+    if found:
+        key = "pet's name" if found[1].endswith("name") else found[1]
+        plain = key.replace("favorite ", "")
+        # Use the same name for it as the question he would have asked
+        keys = [ask[1] for info in topics.values() for ask in info["ask"]]
+        key = plain if key not in keys and plain in keys else key
+        save_fact(key, found[2])
+        name = next((name for name, info in topics.items() if key in [ask[1] for ask in info["ask"]]), "") or find_topic(fix_typos(clean(key)))
+        reaction = pick(answer_reactions).format(found[2])
+        return build(name, reaction) if name else reaction + ". i'll remember that"
+
+def stark_respond(text):
+    lower = text.lower().replace("’", "'").strip()
+    waiting, stark["waiting"] = stark["waiting"], None
+
+    # Skills first, then anything classic was already in the middle of
+    reply = safety_skill(lower) or facts_skill(lower) or use_skills(text)
+    if reply:
+        remember(clean(text))
+        if reply not in said[-1:]:
+            said.append(reply)
+        return reply
+    if question:
+        return respond(text)
+
+    words = fix_typos(clean(text))
+    statement, asked_back = split_question(words)
+    asking = is_question(" ".join(statement)) or (text.endswith("?") and not asked_back)
+    topic = find_topic(statement)
+    opener = next((after for before, line, after in replies if before is None and len(words) > 1 and line == set(words)), "")
+    sad = bool(sad_words & set(statement))
+    mine = own_answer(asked_back, " ".join(statement)) if asked_back else ""
+
+    # You're answering his question
+    if waiting and statement and not asking and topic in ("", stark["topic"]) and not (opener and not topic) and not (find_like(lower) and not topic and not waiting[1]):
+        remember(words)
+        recent.append(statement)
+        del recent[:-3]
+        answer = short_answer(text)
+        if "thanks" in statement:
+            reaction = "any time"
+        elif " ".join(statement) in small_words - {"yes", "no"}:
+            reaction = pick(["ha", "okay okay", "right"])
+        elif statement[0] == "yes":
+            reaction = pick(yes_reactions)
+        elif statement[0] in ("no", "none", "nothing", "nobody") or " ".join(statement).startswith(("not ", "i do not")):
+            reaction = pick(no_reactions)
+        elif sad and not waiting[1]:
+            reaction = "oh no, i'm sorry"
+        elif waiting[1] and answer and len(answer.split()) < 6:
+            save_fact(waiting[1], answer)
+            reaction = pick(answer_reactions).format(answer)
+        else:
+            reaction = pick(["i like that", "that makes sense", "good to know", "ha, okay"])
+        return build(stark["topic"], reaction, mine)
+
+    # You don't like something
+    dislike = re.match(r"i (?:really )?(?:hate|dislike|do not like|can not stand) (.+)", " ".join(statement))
+    if dislike and not asking and not opener:
+        remember(words)
+        stark["topic"] = ""
+        said.append("so what are you into instead")
+        return f"fair enough, {dislike[1]} isn't for everyone. {said[-1]}"
+
+    # You brought up something he has a lot to say about
+    if topic and not sad and not (asking and not opener and not get_reply(statement)):
+        lead = opener or (get_reply(statement) if asking else "")
+        if asking and re.search(r"\bdo you (like|love|play|watch)\b", " ".join(statement)) and not lead:
+            lead = "i do"
+        # Keep his answer, but not the question at the end of it
+        parts = lead.split(", ")
+        while parts and is_question(parts[-1]):
+            parts.pop()
+        remember(words)
+        recent.append(statement)
+        del recent[:-3]
+        if find_like(lower):
+            save_like(find_like(lower))
+        return build(topic, ", ".join(parts) or pick(topics[topic]["react"]), mine)
+
+    # You like something he has never heard of
+    liked = find_like(lower)
+    if liked and not asking and not opener:
+        remember(words)
+        save_like(liked)
+        said.append("what do you like the most about it")
+        return f"{liked}, nice. i don't know much about that yet, so teach me. {said[-1]}"
+
+    # Still on the topic, but you didn't add much
+    if stark["topic"] and " ".join(statement) in small_words and not asked_back:
+        remember(words)
+        return build(stark["topic"], pick(["right", "i know", "for real", "exactly"]))
+
+    # Everything else works like classic, and sometimes he starts a new topic
+    reply = respond(text)
+    calm = not sad and not question and not re.search(r"\b(bye|night|sorry|later|sleep|988|talk about it|quiet)\b", reply)
+    if calm and not asking and statement[:1] != ["tell"] and not ends_on_question(reply) and len(statement) > 1 and random.random() < 0.5:
+        name = pick([name for name in topics if name not in ("family", "sleep", "school")])
+        ask = next_question(name)
+        if ask:
+            stark.update(topic=name, asked=1, waiting=ask)
+            stark["used"].append(ask[0])
+            said.append(ask[0] + "?")
+            reply += f". by the way, {said[-1]}"
+    return reply
+
+# ---------- Switching models ----------
+
+def switch_model(text):
+    text = re.sub(r"[^\w\s.]", "", text.lower()).strip(" .")
+    text = re.sub(r"^(hey |ok |okay |yo )?(jarvis )?(please |can you |could you )?", "", text)
+    if re.fullmatch(r"(what|which) (model|version) (are you|is this|am i using)( on| using)?|(list |show )?(the |your )?models", text):
+        return f"i'm on model {saved['model']}. you can say \"model stark\" or \"model classic\""
+
+    found = re.fullmatch(r"((?:switch|change|go|swap)(?: over| back)?(?: to)?|use|load|run|activate|be)? ?(?:the )?(?:jarvis )?(model|mode|version)? ?(stark|classic|old|normal|original|1\.22)?(?: jarvis)?( model| mode| version)?( please)?", text)
+    if not found or not (found[1] or found[2] or found[3] in ("stark", "classic")):
+        return None
+    if found[3]:
+        new = "stark" if found[3] == "stark" else "classic"
+    elif found[1] and (found[2] or found[4]) and found[1].startswith(("switch", "change", "swap")):
+        new = "classic" if saved["model"] == "stark" else "stark"  # just "switch model"
+    else:
+        return None
+
+    if new == saved["model"]:
+        return f"i'm already on model {new}"
+    saved["model"] = new
+    save_memory()
+    stark.update(topic="", asked=0, waiting=None)
+    if new == "stark":
+        said.append("so what are you into these days")
+        return "model stark online. i talk more, i stay on topic and i remember what you tell me. so what are you into these days"
+    said.append("what do you want to talk about")
+    return "back to model classic, short and simple. what do you want to talk about"
+
+def answer(text):
+    global question
+    reply = switch_model(text)
+    if reply:
+        question = ""
+    elif saved["model"] == "stark":
+        reply = stark_respond(text)
+    else:
+        reply = respond(text)
+    return polish(reply) if saved["model"] == "stark" else reply
+
 learn(conversations)
 known_words = set(word_counts)
+for info in topics.values():
+    known_words.update(info["words"])
 load_memory()
 known_words.update(word_counts)
 
-slow_print("Hi, I'm Jarvis Model 1.22, I am a Simple Chatbot who is currently not fully developed but I'll do my best\nHow can I help you today?")
+if saved["model"] == "stark":
+    slow_print("Hi, I'm Jarvis Model Stark, I talk more and I remember what you tell me\nHow can I help you today?")
+else:
+    slow_print("Hi, I'm Jarvis Model 1.22, I am a Simple Chatbot who is currently not fully developed but I'll do my best\nHow can I help you today?")
+    slow_print("(say \"model stark\" to try my new model)")
 if saved["name"]:
     slow_print(f"Welcome back, {saved['name']}!")
+
+# Stark brings up something you told him last time
+if saved["model"] == "stark":
+    old_facts = [(name, ask[2].format(saved["facts"][ask[1]])) for name, info in topics.items() for ask in info["ask"] if ask[1] in saved["facts"]]
+    if old_facts:
+        name, check_in = random.choice(old_facts)
+        stark.update(topic=name, asked=1, waiting=(check_in, ""))
+        stark["used"].append(check_in)
+        said.append(check_in + "?")
+        slow_print(polish(check_in + "?"))
 
 while True:
     user_input = input("\n>...").strip()
@@ -2914,4 +3349,4 @@ while True:
         continue
 
     messages.append(user_input)
-    slow_print(respond(user_input))
+    slow_print(answer(user_input))
