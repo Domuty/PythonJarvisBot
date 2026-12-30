@@ -18,6 +18,24 @@
 const out = document.getElementById("out");
 const input = document.getElementById("in");
 
+// Scroll just enough to keep the typing line above the phone's keyboard
+const view = window.visualViewport;
+function keepInView() {
+  const line = (input.hidden ? out : input).getBoundingClientRect();
+  const top = view ? view.offsetTop : 0;
+  const height = view ? view.height : window.innerHeight;
+  const below = line.bottom + 20 - (top + height);
+  const above = line.top - 20 - top;
+  if (below > 0) window.scrollBy(0, below);
+  else if (above < 0) window.scrollBy(0, above);
+}
+
+// When the keyboard opens or closes, leave room to scroll past it
+view?.addEventListener("resize", () => {
+  document.body.style.paddingBottom = `${20 + Math.max(0, window.innerHeight - view.height)}px`;
+  keepInView();
+});
+
 function print(text) {
   const clear = "\x1b[2J\x1b[H"; // sent by /clear
   if (text.includes(clear)) {
@@ -33,7 +51,7 @@ function print(text) {
   } else {
     out.append(text);
   }
-  window.scrollTo(0, document.body.scrollHeight);
+  keepInView();
 }
 
 // On your computer server.py runs main.py; on Vercel the browser runs it
@@ -49,7 +67,7 @@ input.addEventListener("keydown", (e) => {
   send(line);
 });
 document.addEventListener("click", () => {
-  if (!String(getSelection())) input.focus();
+  if (!String(getSelection())) input.focus({ preventScroll: true });
 });
 
 async function runOnServer() {
