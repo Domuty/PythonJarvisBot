@@ -12,6 +12,10 @@ Elements: the periodictable Python package (public domain)
 Spelling (spelling.txt): made from the English word list in pyspellchecker by Tyler Barrus, https://github.com/barrust/pyspellchecker
   MIT License, Copyright (c) 2018-2021 Tyler Barrus
 
+Stark (stark.py): a small neural network trained from scratch for Jarvis. He learned from conversations written for this
+  project and from part of Topical-Chat by Amazon, https://github.com/alexa/Topical-Chat (Community Data License Agreement - Sharing 1.0).
+  None of those conversations are in the file, only the numbers he learned.
+
 Python functions (codex_reference.txt): shortened from Python's own notes on its standard library
   Copyright (c) Python Software Foundation, under the PSF License: https://docs.python.org/3/license.html
 

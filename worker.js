@@ -47,8 +47,8 @@ onmessage = async ({ data: { shared, memory } }) => {
 
   try {
     const { loadPyodide } = await import("./pyodide/pyodide.mjs");
-    // Jarvis Codex, the model that writes code. If a file doesn't load, he still works without it
-    const codexFiles = ["codex.py", "codex_html.py", "codex_library.txt", "codex_python.txt", "codex_reference.txt", "codex_html.txt", "spelling.py", "spelling.txt"];
+    // The part that writes code, spell check, and Stark. If a file doesn't load, he still works without it
+    const codexFiles = ["codex.py", "codex_html.py", "codex_library.txt", "codex_python.txt", "codex_reference.txt", "codex_html.txt", "spelling.py", "spelling.txt", "stark.py"];
     const optional = (name, options) => fetch(name, options).then((r) => (r.ok ? r.text() : "")).catch(() => "");
     const [loaded, res, knowledge, ...codex] = await Promise.all([
       loadPyodide({ packageBaseUrl: PACKAGES }),

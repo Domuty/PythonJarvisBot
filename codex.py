@@ -1082,6 +1082,67 @@ def what_he_knows():
             f"I make web pages too: {', '.join(page['name'] for page in web.pages)}, or any website you describe, like \"make a website about soccer with a list, a photo and a form, black background\".\n\n"
             f"And I know {len(recipes)} ways to do things in Python, plus every function that comes with it. Just ask \"how do i\" anything.")
 
+code_words = re.compile(r"\b(python|code|coding|coder|codes|program|programs|programming|html5?|css|javascript|js|java|website|websites|web ?pages?|web ?sites?|script|function|functions|variable|variables|algorithm|debug|syntax|api|sql|json|"
+                        r"dictionary in|for loop|while loop|loops?|if statement|recursion|decorator|lambda|tuple|boolean|regex|sqlite|pygame|tkinter|numpy|pandas|github|compiler|navbar|div tag|module|import|print statement|indentation|chatbot)\b")
+make_verbs = re.compile(r"^(?:(?:can|could|will) (?:you|u) |please |pls |i want (?:you )?to |i wanna |let'?s |lets |help me )*(?:make|build|code|write|create|generate|program|design|convert|calculate|solve|simulate)\b(?: me\b)?")
+not_code = re.compile(r"\b(sense|friends?|money|poem|song|story|joke|essay|letter|cake|food|dinner|lunch|breakfast|me (?:laugh|smile|happy|sad|feel)|it up|fun of|up my|bed|decision|sure|myself|a deal|a wish|a difference|rap|sentence|paragraph)\b")
+also_words = set("class list string set object memory cloud cookie cookies bug bugs server branch shell library package file date print client commit merge deploy cache hash hosting java python frame table form button link image video dictionary dict return break continue pass time none nothing random math next input files sort test testing error errors scope range match map filter client binary bit bits ram cpu gpu ai url".split())
+
+tidy_words = set("element elements event events selector tag tags html placeholder required disabled attribute attributes".split()) | also_words
+
+def about_code(text, answering=""):
+    """Is this message about code? answering is what he just asked you while chatting, if he did."""
+    answering = bool(re.search(r"\b(game|games|play|playing|into|for fun|hobby|favorite|up to)\b", answering))   # then "chess" is an answer
+    typed, simple = straighten(text), tidy(text)
+    since, active = last.get("since", 9), bool(last["code"])
+    if re.fullmatch(r"(?:what is |what'?s |whats |solve |calculate |how much is )?[-\d.,+*/x()%^ ]+(?:(?:plus|minus|times|divided by) [\d.]+)?", simple):
+        return since <= 2 and active and simple[-1:] != "="   # plain math has its own skill
+    if looks_like_code(typed) or web.looks_like_html(typed) or web.looks_like_css(typed) or "\n" in typed and any(looks_like_code(line) or web.looks_like_html(line) for line in typed.split("\n")):
+        return True
+    if re.search(r"\b[A-Z]\w*(Error|Exception)\b", text) or re.search(r"</?[a-z]\w*[^>]*>", text):
+        return True
+    if active and re.fullmatch(r"(run|test|try|start|play|fix|repair|explain|show|execute|save|preview|describe)( me)?( it| this| that| the (code|page|site|website|program)| my (code|page|site|website))?( again| as .+| called .+)?|what does (it|this|that|line \d+) do|explain line \d+|(add|put) (some )?comments?.*|comment it|how does (it|this|that) work", simple):
+        return True
+    if active and since <= 3 and re.match(r"(now |also |ok |and )*(make (the|it|its|my|all)|change|set|add|put|remove|delete|rename|call it|turn|use|give it|take out|insert)\b", simple):
+        return True
+    if since <= 2 and (last.get("asked") or last.get("choosing")) and len(simple.split()) < 7:
+        return True
+    if last["challenge"] and re.fullmatch(r"(give me )?(a )?(hint|help|solution|answer|the answer)|i give up|check( it| my code| this)?|did i get it.*|is (it|this|that) right", simple):
+        return True
+    if re.fullmatch(r"(give me |start )?(a |an |another |new |next )?(coding )?challenge( me)?|what (can|do) you (make|build|code)|(my|saved) (codes?|programs?)|open .+", simple) and (not simple.startswith("open") or active or since < 9):
+        return True
+    if vague_answer(simple).startswith(("What kind", "What should", "What's it", "Nice, let")) and not answering and not re.search(r"\bplay\b|^(choose|pick|random|give|name|tell|list|okay|stuff$|things?$|something$)", simple) or simple in ("coding", "programming", "code"):
+        return True
+    if re.match(r"(do you|are you|can you (?:code|program)$|is |i'?m |i am |i |my |would you|he |she |you |we |a |that |just |even |nope|as |wow|get )", simple) and not re.search(r"\b(make|build|write|error|work|working|fix|how|want|need)\b", simple):
+        return False
+    if code_words.search(simple):
+        return True
+    if not_code.search(simple) and not re.search(r"\b(generator|calculator|checker|counter|converter)\b", simple):
+        return False
+    if make_verbs.match(simple):
+        rest = make_verbs.sub("", simple).strip()
+        return bool(find_program(rest)[0] or vague_answer(simple) or number_program(simple) or function_program(simple) or re.search(r"\b(game|app|site|page|tool|bot|clone|generator|calculator|checker|converter|quiz|timer|simulator)\b", rest))
+    found = re.match(r"(?:how (?:do|can|would) (?:i|you)|how to)\b(.+)", simple)
+    if found:
+        if not_code.search(simple):
+            return False
+        return bool(re.search(r"\b(strings?|lists?|dictionar\w+|files?|int|integer|letters? appear\w*|palindrome|async|canvas|new tab|remove spaces|decimals?|uppercase|random item)\b", simple) or find_recipe(simple, recipes, 0.8) or find_recipe(simple, web.hows, 0.9) and re.search(web.web_only, simple))
+    found = re.match(r"(?:what does|what do|what is|what'?s|whats|explain|define)(?: the| a| an)? ([\w.()]+)(?: (?:do|mean|work))?$", simple)
+    if found:
+        thing = found[1].replace("()", "")
+        if "." in thing and in_reference(thing) or "(" in found[1] or hasattr(builtins, thing) and simple.endswith(" do"):
+            return True
+        return (since <= 3 or thing not in also_words) and (thing in words or thing in web.facts and thing not in tidy_words or any(thing in lesson["words"] for lesson in lessons))
+    if answering:
+        return False
+    asked = simple if len(simple) > 3 else ""
+    if re.search(r"\b(border|margin|padding|flexbox|viewport|css|modules|methods|classes|async|bubble sort|merge sort|roman numerals|fibonacci|factorial|canvas|new tab|list|string)\b", simple) and re.match(r"(what|how|teach|difference|first|sort|turn|remove|split|reverse|\w+ (of|sort)|write|list|show)\b", simple) and not re.match(r"(what are|give|tell|name|pick|choose|whats \w+ \w+|list (?!the|all|of|string|html|css|python))", simple):
+        return True
+    program = find_program(simple)[0]
+    if program and len(key_words(simple)) > 1 and len(set(key_words(simple)) & set(program["words"])) > 1 and not re.search(r"\b(i|i'm|im|you|your|my|me|he|she|we|is|are|was|do|does|did|or|today|tell|who|why|where|when|what|flip a coin|roll|square root|pick|choose|name|play|time)\b", simple):
+        return True
+    return any(asked == option["name"] or asked == option["name"].replace(" game", "") for option in programs + web.pages) or simple in ("fibonacci", "fizzbuzz", "factorial") or bool(re.search(r"\bfunction (that|to|for)\b|\b(flexbox|viewport)\b", simple)) or bool(number_program(simple) and re.search(r"\b(even|odd|primes?|squares?|sum|average)\b", simple))
+
 def web_active():
     return bool(last["code"]) and last["code"] == web.last["code"]
 
@@ -1156,8 +1217,10 @@ def reply(text, saved, save):
         text = f"make a website about {text}"   # answering what the website should be about
         simple = tidy(text)
 
-    vague = vague_answer(simple)
+    last["choosing"] = False
+    vague = "" if looks_like_code(text) else vague_answer(simple)
     if vague:
+        last["choosing"] = True
         last["asked"] = "website" if vague.startswith("What's it about") else ""
         return vague
     answer = web_reply(text, simple)
@@ -1201,7 +1264,7 @@ def reply(text, saved, save):
     if found and code and re.search(rf"\b{found[1]}\b", code) and found[2].isidentifier() and not keyword.iskeyword(found[2]):
         note("renaming it everywhere")
         return show(rename(code, found[1], found[2]), f"I renamed {found[1]} to {found[2]} everywhere:")
-    if last["program"] and numbers_in(simple) and re.match(r"(make|change|set|do|use|try|what about|how about|instead|but)\b", simple) and not find_program(simple)[0]:
+    if last["program"] and numbers_in(simple) and re.match(r"(make|change|set|do|use|try|what about|how about|instead|but)\b", simple) and not find_program(re.sub(r"^\w+( it| the numbers?)?( to)?", "", simple))[0]:
         note("changing the numbers")
         return show(fill_in(last["program"], simple), "Changed it:")
     found = re.fullmatch(r"save( it| this| the code)?(?: as | called )(.+)", simple)

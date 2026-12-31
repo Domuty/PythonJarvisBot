@@ -3,8 +3,9 @@ import urllib.parse, urllib.request
 from datetime import datetime
 from difflib import get_close_matches
 from itertools import combinations
-import codex  # Jarvis Codex, the model that writes code
+import codex  # writes, runs and fixes code
 import spelling  # spell check and auto correct
+import stark  # Jarvis Model Stark, a real neural network
 
 # One message per line, with a blank line between conversations
 conversations = """
@@ -2616,7 +2617,7 @@ question = ""        # what Jarvis is waiting to be taught an answer to
 
 # Things Jarvis keeps after you close him
 MEMORY_FILE = "memory.json"
-saved = {"name": "", "learned": [], "model": "classic", "facts": {}, "likes": []}
+saved = {"name": "", "learned": [], "model": "original", "facts": {}, "likes": []}
 
 # Slang and words that mean the same thing
 same_words = {
@@ -2641,7 +2642,7 @@ same_words = {
     "film": "movie", "films": "movies", "songs": "music",
 }
 
-def slow_print(text, delay=0.02):
+def slow_print(text, delay=0.02, end="\n"):
     # Long replies, like code, come out in bigger pieces so they never take more than about 3 seconds
     size = 1
     if "\n" in text and len(text) * max(delay, 0.004) > 3:
@@ -2650,7 +2651,7 @@ def slow_print(text, delay=0.02):
     for spot in range(0, len(text), size):
         print(text[spot:spot + size], end="", flush=True)
         time.sleep(delay)
-    print()
+    print(end=end)
 
 # What Jarvis did to come up with his answer, shown while he "thinks"
 steps = []
@@ -2806,7 +2807,9 @@ def forget_skill(text):
         for asked, answer in list(saved["learned"]):
             unlearn(asked)
         saved.update(name="", facts={}, likes=[], code={}, challenges=[])
-        stark.update(doing="", closer="", topic="", asked=0, waiting=None, new_facts=[])
+        stark.forget()
+        stark.names.clear()
+        talk.update(doing="", closer="", topic="", asked=0, waiting=None, new_facts=[])
         save_memory()
         return "okay, i forgot your name and everything you taught me"
     if re.fullmatch(r"forget (that|it)[.!]*", text) and saved["learned"]:
@@ -3410,7 +3413,7 @@ def respond(text):
     said.append(reply)
     return reply
 
-# ---------- Model Stark: talks longer, stays on a topic and remembers facts about you ----------
+# ---------- Topics: he stays on a subject, asks about it and remembers facts about you ----------
 
 # How each topic is written:
 #   # name: words that bring it up
@@ -3665,7 +3668,7 @@ for line in topic_text.strip().split("\n"):
 # His own answer to each question he asks, for when you say "what do you think"
 opinions = {ask[0]: ask[4] for info in topics.values() for ask in info["ask"]}
 
-stark = {"topic": "", "asked": 0, "waiting": None, "used": [], "new_facts": [], "doing": "", "closer": ""}
+talk = {"topic": "", "asked": 0, "waiting": None, "used": [], "new_facts": [], "doing": "", "closer": ""}
 
 yes_reactions = ["nice", "love that", "good answer", "i thought so"]
 no_reactions = ["fair enough", "no worries", "that's alright", "honest, i like it"]
@@ -3675,10 +3678,10 @@ sad_words = {"sad", "died", "die", "dead", "hurt", "hate", "lost", "lose", "losi
 
 # Pick something he hasn't said lately
 def pick(options):
-    fresh = [option for option in options if option not in stark["used"]]
+    fresh = [option for option in options if option not in talk["used"]]
     choice = random.choice(fresh or options)
-    stark["used"].append(choice)
-    del stark["used"][:-120]
+    talk["used"].append(choice)
+    del talk["used"][:-120]
     return choice
 
 # Capital letters, question marks and full stops
@@ -3703,8 +3706,8 @@ def polish(text):
 
 def find_topic(words):
     scores = {name: len(info["words"] & set(words)) for name, info in topics.items()}
-    if scores.get(stark["topic"]):
-        return stark["topic"]
+    if scores.get(talk["topic"]):
+        return talk["topic"]
     best = max(scores, key=scores.get)
     return best if scores[best] else ""
 
@@ -3718,11 +3721,11 @@ def ask_again(waiting):
 def next_question(name):
     questions = []
     for ask, key, recall, says, own in topics[name]["ask"]:
-        if key in stark["new_facts"]:
+        if key in talk["new_facts"]:
             continue  # you only just told him
         if key and key in saved["facts"]:
             ask, key, says = recall.format(saved["facts"][key]), "", ""  # he already knows, so he checks in on it
-        if ask not in stark["used"]:
+        if ask not in talk["used"]:
             questions.append((ask, key, says))
     return random.choice(questions) if questions else None
 
@@ -3739,25 +3742,25 @@ def about_answer(says, words, answer):
 # Reaction + thought + question
 def build(name, reaction, thought="", comment=None):
     note(f"thinking about {name}")
-    if name != stark["topic"]:
-        stark["topic"], stark["asked"] = name, 0
+    if name != talk["topic"]:
+        talk["topic"], talk["asked"] = name, 0
     if comment is None:
         thought = thought or pick(topics[name]["think"])
     else:
         thought = ". ".join(filter(None, [comment, thought]))  # stick to what you just said
         if comment and ends_on_question(comment):
             # He's asking more about your answer, so the next question can wait
-            stark["waiting"] = (comment, "", "")
+            talk["waiting"] = (comment, "", "")
             said.append(comment + "?")
             return ". ".join(filter(None, [reaction, thought[len(comment) + 2:], said[-1]]))
-    ask = next_question(name) if stark["asked"] < 4 else None
+    ask = next_question(name) if talk["asked"] < 4 else None
     if ask:
-        stark["used"].append(ask[0])
-        stark["asked"] += 1
-        stark["waiting"] = ask
+        talk["used"].append(ask[0])
+        talk["asked"] += 1
+        talk["waiting"] = ask
     else:
         ask = [pick(["so what else are you into", "what else do you want to talk about", "what else is going on with you"])]
-        stark["topic"], stark["waiting"] = "", None
+        talk["topic"], talk["waiting"] = "", None
     said.append(ask[0] + "?")
     return ". ".join(part for part in (reaction, thought, said[-1]) if part)
 
@@ -3774,7 +3777,7 @@ def short_answer(text):
 def save_fact(key, value):
     note(f"remembering your {key}")
     saved["facts"][key] = value
-    stark["new_facts"].append(key)
+    talk["new_facts"].append(key)
     save_memory()
 
 def save_like(thing):
@@ -3809,7 +3812,7 @@ def facts_skill(text):
         for name, info in topics.items():
             for ask, key, recall, says, own in info["ask"]:
                 if key and key in (found[1], "favorite " + found[1]):
-                    stark.update(topic=name, waiting=(ask, key, says))
+                    talk.update(topic=name, waiting=(ask, key, says))
                     said.append(ask + "?")
                     return f"you haven't told me yet. {ask}?"
 
@@ -3827,22 +3830,22 @@ def facts_skill(text):
         comment = about_answer(says, clean(found[2]), found[2])
         return build(name, reaction, comment=comment) if name else reaction + ". i'll remember that"
 
-def stark_respond(text):
+def talk_respond(text):
     lower = text.lower().replace("’", "'").strip()
-    waiting, stark["waiting"] = stark["waiting"], None
+    waiting, talk["waiting"] = talk["waiting"], None
 
-    # Skills first, then anything classic was already in the middle of
+    # Skills first, then anything he was already in the middle of
     reply = None if safety_skill(lower) or not waiting else math_skill(lower) or time_skill(lower) or luck_skill(lower)
     if reply:  # a quick answer, then back to his question
         note("thinking")
         remember(clean(text))
-        stark["waiting"] = waiting
+        talk["waiting"] = waiting
         said.append(ask_again(waiting))
         return f"{reply}. anyway, {said[-1]}"
     reply = safety_skill(lower) or facts_skill(lower) or use_skills(text)
     if reply:
-        if not stark["waiting"]:
-            stark["topic"] = ""
+        if not talk["waiting"]:
+            talk["topic"] = ""
         remember(clean(text))
         if reply not in said[-1:]:
             said.append(reply)
@@ -3854,7 +3857,7 @@ def stark_respond(text):
             remember(words)
             said.append(reply)
             if waiting:  # you asked him something in the middle, so he gets back to it
-                stark["waiting"] = waiting
+                talk["waiting"] = waiting
                 said.append(ask_again(waiting))
                 return f"{reply}. anyway, {said[-1]}"
             return reply
@@ -3880,31 +3883,31 @@ def stark_respond(text):
     # You only asked him back, so he answers and it's your turn again
     if waiting and mine and not statement:
         remember(words)
-        stark["waiting"] = waiting
+        talk["waiting"] = waiting
         said.append(mine)
         return f"{mine}. what about you?"
 
     # You're just saying hi, so he drops his question and says hi back
     greetings = {"hi", "hey", "hello", "morning", "afternoon", "evening"}
     if waiting and not asked_back and set(statement) & greetings and set(statement) <= greetings | {"jarvis", "there", "good"}:
-        stark["topic"] = ""
+        talk["topic"] = ""
         return respond(text)
     # Or bye, or telling him to stop
     if waiting and " ".join(statement) in ("bye", "goodbye", "good night", "see you later", "see you tomorrow", "stop", "wait", "never mind", "shut up", "leave me alone", "i will be right back"):
-        stark["topic"] = ""
+        talk["topic"] = ""
         return respond(text)
 
     # What you're doing right now, like "breakfast" after "what are you up to"
-    if not asking and not waiting and not sad and not (opener and not stark["doing"] and not stark["closer"] and not doing_question.search((said or [""])[-1])):
+    if not asking and not waiting and not sad and not (opener and not talk["doing"] and not talk["closer"] and not doing_question.search((said or [""])[-1])):
         reply = activity_skill(text, statement, mine)
         if reply:
             remember(words)
-            stark["topic"] = ""
+            talk["topic"] = ""
             return reply
-    stark["doing"] = stark["closer"] = ""
+    talk["doing"] = talk["closer"] = ""
 
     # You're answering his question, unless you clearly bring up something else
-    new_topic = topic not in ("", stark["topic"]) and (opener or find_like(lower) or " ".join(statement) in topics or statement[:2] == ["i", "have"] or statement[:1] == ["let"])
+    new_topic = topic not in ("", talk["topic"]) and (opener or find_like(lower) or " ".join(statement) in topics or statement[:2] == ["i", "have"] or statement[:1] == ["let"])
     new_topic = new_topic or (statement[:1] == ["i"] and statement[1:2] and statement[1] in ("went", "got", "saw", "made", "need", "bought", "finished", "started"))
     if waiting and statement and not asking and not new_topic and not (opener and not topic) and not (find_like(lower) and not topic and not waiting[1] and not about_answer(waiting[2], statement, "")):
         remember(words)
@@ -3939,7 +3942,7 @@ def stark_respond(text):
             reaction = pick(["i like that", "that makes sense", "good to know", "ha, okay"])
         if comment and (not waiting[1] or answer not in reaction):
             reaction = ""  # what he says about your answer is enough
-        return build(stark["topic"], reaction, mine, comment)
+        return build(talk["topic"], reaction, mine, comment)
 
     # "what do you think about space"
     about = re.search(r"what do you think (?:about|of) (.+)", " ".join(statement))
@@ -3955,7 +3958,7 @@ def stark_respond(text):
     dislike = re.match(r"i (?:really )?(?:hate|dislike|do not like|can not stand) (.+)", " ".join(statement))
     if dislike and not asking and not opener:
         remember(words)
-        stark["topic"] = ""
+        talk["topic"] = ""
         said.append("so what are you into instead")
         return f"fair enough, {dislike[1]} isn't for everyone. {said[-1]}"
 
@@ -3974,7 +3977,7 @@ def stark_respond(text):
         if find_like(lower):
             save_like(find_like(lower))
         if statement[:2] == ["i", "have"]:  # so he doesn't ask "do you have any pets" next
-            stark["used"] += [ask[0] for ask in topics[topic]["ask"] if ask[0].startswith("do you have any")]
+            talk["used"] += [ask[0] for ask in topics[topic]["ask"] if ask[0].startswith("do you have any")]
         # Say something about the exact thing you mentioned, if he can
         mentioned = [word.rstrip("s") for word in statement if word in topics[topic]["words"]]
         thoughts = [thought for thought in topics[topic]["think"] if any(word in thought for word in mentioned)]
@@ -3993,12 +3996,12 @@ def stark_respond(text):
         return f"{liked}, nice. i don't know much about that yet, so teach me. {said[-1]}"
 
     # Still on the topic, but you didn't add much
-    if stark["topic"] and " ".join(statement) in small_words and not asked_back:
+    if talk["topic"] and " ".join(statement) in small_words and not asked_back:
         remember(words)
-        return build(stark["topic"], pick(["right", "i know", "for real", "exactly"]))
+        return build(talk["topic"], pick(["right", "i know", "for real", "exactly"]))
 
     # You moved on, so an "ok" later shouldn't bring the old topic back
-    stark["topic"] = ""
+    talk["topic"] = ""
 
     # Just "ok" or "cool", and he didn't ask you anything: he keeps things going
     if " ".join(statement) in small_words - {"no"} and not asked_back and said and not ends_on_question(said[-1]):
@@ -4006,15 +4009,15 @@ def stark_respond(text):
         said.append(pick(["so what's on your mind", "so what are you up to today", "want to talk about games, music or space", "so what's new with you", "want to hear a joke"]) + "?")
         return said[-1]
 
-    # Everything else works like classic, and sometimes he starts a new topic
+    # Everything else uses the conversations at the top, and sometimes he starts a new topic
     reply = respond(text)
     calm = not sad and not question and not re.search(r"\b(bye|night|sorry|later|sleep|988|talk about it|quiet)\b", reply)
     if calm and not asking and statement[:1] != ["tell"] and not ends_on_question(reply) and len(statement) > 1 and random.random() < 0.5:
         name = pick([name for name in topics if name not in ("family", "sleep", "school")])
         ask = next_question(name)
         if ask:
-            stark.update(topic=name, asked=1, waiting=ask)
-            stark["used"].append(ask[0])
+            talk.update(topic=name, asked=1, waiting=ask)
+            talk["used"].append(ask[0])
             said.append(ask[0] + "?")
             reply += f". by the way, {said[-1]}"
     return reply
@@ -4093,15 +4096,15 @@ def activity_reply(second, answer, mine=""):
         second = "sounds good, " + rest[-1] if len(rest) > 1 else "sounds good"
     reply = second.replace("{}", answer)
     said.append(reply)
-    stark["closer"] = reply.split(", ")[-1] if reply.endswith("?") else ""
+    talk["closer"] = reply.split(", ")[-1] if reply.endswith("?") else ""
     if mine and ends_on_question(reply):
         *start, end = reply.split(", ")
         return ". ".join(filter(None, [", ".join(start), mine, end]))
     return ". ".join(filter(None, [reply, mine]))
 
 def activity_skill(text, words, mine):
-    second, stark["doing"] = stark["doing"], ""
-    closer, stark["closer"] = stark["closer"], ""
+    second, talk["doing"] = talk["doing"], ""
+    closer, talk["closer"] = talk["closer"], ""
     answer = re.sub(r"[^\w\s'-]", "", text.lower().replace("’", "'")).strip()
     answer = re.sub(r"\s*\b(what|how) about you$|\s*\b(and you|hbu|wbu)$", "", answer).strip()
 
@@ -4162,7 +4165,7 @@ def activity_skill(text, words, mine):
     note("thinking about what you're doing")
     if going and "where are you headed" in found[1]:
         return activity_reply(found[2], going[1], mine)
-    stark["doing"] = found[2]
+    talk["doing"] = found[2]
     said.append(found[1])
     if mine:
         *start, end = found[1].split(", ")
@@ -4172,60 +4175,119 @@ def activity_skill(text, words, mine):
 # ---------- Switching models ----------
 
 def switch_model(text):
-    text = re.sub(r"^(?:hey |ok |yo )?jarvis,? codex[.!]?$", "model codex", text.lower().strip())
+    text = re.sub(r"^(?:hey |ok |yo )?jarvis,? (original|stark)[.!]?$", r"model \1", text.lower().strip())
     text = re.sub(r"[^\w\s.]", "", text.lower()).strip(" .")
     text = re.sub(r"^(hey |ok |okay |yo )?(jarvis )?(please |can you |could you )?", "", text)
     if re.fullmatch(r"(what|which) (model|version) (are you|is this|am i using)( on| using)?|(list |show )?(the |your )?models", text):
-        return f"i'm on model {saved['model']}. you can say \"model stark\", \"model codex\" or \"model classic\""
+        return f"i'm on model {saved['model']}. you can say \"model original\" or \"model stark\""
 
-    found = re.fullmatch(r"((?:switch|change|go|swap)(?: over| back)?(?: to)?|use|load|run|activate|be)? ?(?:the )?(?:jarvis )?(model|mode|version)? ?(stark|codex|classic|old|normal|original|1\.\d+)?(?: jarvis)?( model| mode| version)?( please)?", text)
-    if not found or not (found[1] or found[2] or found[3] in ("stark", "codex", "classic")):
+    found = re.fullmatch(r"((?:switch|change|go|swap)(?: over| back)?(?: to)?|use|load|run|activate|be)? ?(?:the )?(?:jarvis )?(model|mode|version)? ?(stark|original|codex|classic|old|normal|1\.\d+)?(?: jarvis)?( model| mode| version)?( please)?", text)
+    if not found or not (found[1] or found[2] or found[3] in ("stark", "original", "codex", "classic")):
         return None
     if found[3]:
-        new = found[3] if found[3] in ("stark", "codex") else "classic"
+        new = "stark" if found[3] == "stark" else "original"   # codex and classic are part of original now
     elif found[1] and (found[2] or found[4]) and found[1].startswith(("switch", "change", "swap")):
-        new = "stark" if saved["model"] == "classic" else "classic"  # just "switch model"
+        new = "stark" if saved["model"] == "original" else "original"  # just "switch model"
     else:
         return None
 
+    was_part = f"{found[3]} is part of original now. " if found[3] in ("codex", "classic") else ""
     if new == saved["model"]:
-        return f"i'm already on model {new}"
+        return was_part + f"i'm already on model {new}"
     saved["model"] = new
     save_memory()
-    stark.update(doing="", closer="", topic="", asked=0, waiting=None)
+    talk.update(doing="", closer="", topic="", asked=0, waiting=None)
     if new == "stark":
-        said.append("so what are you into these days")
-        return "model stark online. i talk more, i stay on topic and i remember what you tell me. so what are you into these days"
-    if new == "codex":
-        return codex_hello
+        stark.forget()
+        return "model stark online. i'm a real neural network, just a small one. i write my own words, so i'll get things wrong sometimes. what's on your mind?"
     said.append("what do you want to talk about")
-    return "back to model classic, short and simple. what do you want to talk about"
+    return was_part + "model original online. i chat, i remember what you tell me, i look things up and i write code. what do you want to talk about"
 
-codex_hello = 'Jarvis Codex online. I write, run, fix and explain Python and HTML. Try "make a guessing game", "make a website about soccer", or say "challenge".'
-
-# Codex shows each step of his thinking right when he does it
+# Shows each step of his thinking right when he does it
 def show_step(step):
     steps[:] = [step]
     think()
 
 codex.note = show_step
 
-def codex_respond(text):
+# ---------- Model Original: talks, knows things and writes code ----------
+
+def show_corrected():
     global corrected
     if corrected:
-        slow_print(f"(auto correct: {corrected})")  # before his thinking and his code
+        slow_print(f"(auto correct: {corrected})")
         corrected = ""
+
+def code_answer(text):
+    """What he says if the message is about code, or None."""
+    global answered_live
     text = codex.straighten(text)
-    reply = None if safety_skill(text.lower()) else codex.reply(text, saved, save_memory)
+    if not codex.about_code(text, said[-1] if said and ends_on_question(said[-1]) else ""):
+        return None
+    show_corrected()  # before his thinking and his code
+    reply = codex.reply(text, saved, save_memory)
     if reply is not None:
-        return reply
+        answered_live = True
+        talk.update(doing="", closer="", topic="", asked=0, waiting=None)
+        codex.last["since"] = 0
+    return reply
+
+def original_respond(text):
     global question
-    question = ""
-    reply = respond(text.replace("\n", " "))
-    if question or reply in follow_ups:
-        question = ""
-        return 'I\'m not sure what you mean. I can write code, run it, fix it or explain it. Say "what can you make" for ideas.'
-    return polish(reply)
+    codex.last["since"] = codex.last.get("since", 9) + 1
+    if question and re.match(r"(what|who|how|why|when|where|which|do you|can you|are you|make|tell me)", text.lower()):
+        question = ""   # you asked something new instead of teaching him
+    reply = None if question else code_answer(text)
+    return reply if reply is not None else polish(talk_respond(text.replace("\n", " ")))
+
+# ---------- Model Stark: a neural network that writes his own words, see stark.py ----------
+
+def look_it_up(text):
+    return knowledge_skill(text) or web_answer(text) or "i couldn't find anything about that"
+
+def stark_code(text):
+    show_corrected()
+    return codex.reply(codex.straighten(text), saved, save_memory) or "i can't write that one. tell me what the program should do"
+
+# When he decides to use a tool, these are the tools he gets
+stark.tools["<web>"] = lambda text: web_answer(text) or knowledge_skill(text) or "i couldn't find anything about that"
+stark.tools["<look>"] = look_it_up
+stark.tools["<math>"] = lambda text: math_skill(text.lower()) or stark.do_math(text) or "i couldn't work that one out. try it like 12 * 4"
+stark.tools["<code>"] = stark_code
+
+def show_words(words):
+    """Shows Stark's words while he's still thinking of the next ones."""
+    global answered_live
+    if not answered_live:
+        show_corrected()
+        answered_live = True
+    slow_print(words, 0.008, end="")
+
+def stark_respond(text):
+    codex.last["since"] = codex.last.get("since", 9) + 1
+    if codex.last["since"] < 4 or codex.make_verbs.match(codex.tidy(text)) or codex.looks_like_code(text) or codex.web.looks_like_html(text):   # "run it", or code you typed
+        reply = code_answer(text)
+        if reply is not None:
+            return reply
+    name_skill(text.lower())   # remembers your name for next time
+    if stark.brain is None:
+        note("waking up")
+        think()
+        steps.clear()
+        stark.wake()
+    if not stark.brain.place:   # a new conversation
+        if saved["name"] and saved["name"].lower() not in text.lower():
+            stark.names.add(saved["name"].lower())
+            stark.remind(f"my name is {saved['name'].lower()}", f"nice to meet you, {saved['name'].lower()}.")
+    reply = stark.reply(text.replace("\n", " "), show_words)
+    if stark.last_tool == "<code>":
+        codex.last["since"] = 0
+    if answered_live and not stark.last_tool:
+        print()
+        return ""
+    return reply if stark.last_tool == "<code>" else polish(reply)
+
+answered_live = False   # True when the answer is already on the screen, or he showed his thinking himself
 
 # "good what are you doing" is an answer and a question, so he reacts to the first part too
 mood_reactions = {
@@ -4271,29 +4333,29 @@ corrected = ""     # the last message after auto correct, or "" if it was fine
 usual_words = set()
 
 def answer(text):
-    global question, corrected
-    corrected = ""
+    global question, corrected, answered_live
+    corrected, answered_live = "", False
     if not safety_skill(text.lower()) and not question:  # when he's learning a reply, he keeps it how you typed it
         text = spell_check(text)
     reply = switch_model(text)
     mood = ""
-    if not reply and saved["model"] == "codex":
-        return codex_respond(text)
+    if not reply and saved["model"] == "stark" and not safety_skill(text.lower()):
+        return stark_respond(text)
+    if not reply and saved["model"] == "original" and not safety_skill(text.lower()) and not split_mood(text)[0]:
+        return original_respond(text)
     if not reply and not safety_skill(text.lower()):
         mood, text = split_mood(text)
     if reply:
         question = ""
-    elif saved["model"] == "stark":
-        reply = stark_respond(text)
     else:
-        reply = respond(text)
+        reply = talk_respond(text)
     if mood:
         reply = f"{mood}. {reply}"
-    return polish(reply) if saved["model"] == "stark" else reply
+    return polish(reply)
 
 # ---------- Commands: everything that starts with / ----------
 
-VERSION = "1.71"  # goes up with every update: +0.10 for big ones, +0.01 for small ones
+VERSION = "1.81"  # goes up with every update: +0.10 for big ones, +0.01 for small ones
 
 def help_command(rest):
     lines = [f"Jarvis {VERSION} commands:", ""]
@@ -4301,13 +4363,12 @@ def help_command(rest):
     return "\n".join(lines)
 
 def model_command(name):
-    if name in ("stark", "codex", "classic"):
+    if name in ("stark", "original", "codex", "classic"):
         return switch_model("model " + name)
     return switch_model("what model are you")
 
 def codex_command(job, code=""):
-    if saved["model"] != "codex":
-        return "that one is for Codex. type /codex to switch to him"
+    codex.last["since"] = 0
     return codex.reply(f"{job}\n{code}" if code and codex.looks_like_code(code) else job, saved, save_memory)
 
 def lines_after(*openers):
@@ -4332,7 +4393,7 @@ def autocorrect_command(rest):
 def joke_command(rest):
     joke = pick(lines_after("tell me a joke", "tell me a funny joke", "tell me a computer joke", "tell me a school joke", "tell me an animal joke", "make me laugh", "say a joke"))
     said.append(joke)
-    stark.update(waiting=None, doing="", closer="")
+    talk.update(waiting=None, doing="", closer="")
     return joke
 
 def fact_command(rest):
@@ -4391,6 +4452,7 @@ def forget_command(thing):
         unlearn(thing)
     else:
         return f"i don't have anything saved for \"{thing}\". /me shows what i know"
+    stark.forget()
     save_memory()
     return f"okay, i forgot \"{thing}\""
 
@@ -4402,11 +4464,10 @@ def reset_command(rest):
 # To add a command: "/name": (how to type it, what it does, the function that runs it)
 commands = {
     "/help": ("/help", "show this list", help_command),
-    "/model": ("/model stark", "switch model (stark, codex or classic)", model_command),
-    "/stark": ("/stark", "switch to Stark, he talks more", lambda rest: model_command("stark")),
-    "/codex": ("/codex", "switch to Codex, he writes Python", lambda rest: model_command("codex")),
-    "/classic": ("/classic", "switch to Classic, short and simple", lambda rest: model_command("classic")),
-    "/run": ("/run", "run the code Codex just made", lambda rest: codex_command("run it", rest)),
+    "/model": ("/model stark", "switch model (original or stark)", model_command),
+    "/original": ("/original", "switch to Original, he chats, knows things and writes code", lambda rest: model_command("original")),
+    "/stark": ("/stark", "switch to Stark, a real AI that writes his own words", lambda rest: model_command("stark")),
+    "/run": ("/run", "run the code he just made", lambda rest: codex_command("run it", rest)),
     "/fix": ("/fix", "fix the code", lambda rest: codex_command("fix it", rest)),
     "/explain": ("/explain", "explain the code", lambda rest: codex_command("explain it", rest)),
     "/challenge": ("/challenge", "get a coding challenge", lambda rest: codex_command("challenge")),
@@ -4420,7 +4481,7 @@ commands = {
     "/date": ("/date", "what day it is", lambda rest: time_skill("what day is it")),
     "/flip": ("/flip", "flip a coin", lambda rest: luck_skill("flip a coin")),
     "/roll": ("/roll", "roll a dice", lambda rest: luck_skill("roll a dice")),
-    "/topics": ("/topics", "what Stark likes to talk about", lambda rest: "Stark's topics:\n\n" + ", ".join(sorted(topics))),
+    "/topics": ("/topics", "what Original likes to talk about", lambda rest: "Things I like to talk about:\n\n" + ", ".join(sorted(topics))),
     "/spell": ("/spell i recieved it", "check your spelling", spell_command),
     "/autocorrect": ("/autocorrect off", "turn auto correct on or off", autocorrect_command),
     "/name": ("/name Sam", "tell me your name", name_command),
@@ -4434,7 +4495,7 @@ commands = {
 
 def run_command(text):
     name, _, rest = re.sub(r"^/\s+", "/", text).partition(" ")
-    name = name.lower()
+    name = {"/codex": "/original", "/classic": "/original"}.get(name.lower(), name.lower())   # the old models live in original now
     if name not in commands:
         close = get_close_matches(name, commands, 1, 0.6)
         return f"i don't know {name}. " + (f"did you mean {close[0]}?" if close else "type /help to see what i can do")
@@ -4447,6 +4508,8 @@ for info in topics.values():
 load_knowledge()
 codex.load_library()
 load_memory()
+if saved["model"] != "stark":
+    saved["model"] = "original"   # classic and codex are part of original now
 known_words.update(word_counts)
 usual_words.update(word for word in word_counts if word_counts[word] > 3)
 for program in codex.programs + codex.web.pages:
@@ -4456,23 +4519,19 @@ coding_words = " ".join([way for how in codex.recipes + codex.web.hows for way i
 spelling.load(list(known_words) + list(usual_words) + list(countries) + re.findall(r"[a-z]+", coding_words.lower()))
 
 if saved["model"] == "stark":
-    slow_print(f"Hi, I'm Jarvis Model Stark {VERSION}, I talk more and I remember what you tell me but am currently limited and cannot build projects.\nHow can I help you today?")
-elif saved["model"] == "codex":
-    slow_print(f'Hi, I\'m Jarvis Codex {VERSION}, I write, run, fix and explain Python and HTML\nTry "make a guessing game", "make a website about soccer", or say "what can you make"')
+    slow_print(f"Hi, I'm Jarvis Model Stark {VERSION}, a real neural network, just a small one. I write my own words, so I get things wrong sometimes\nWhat's on your mind?")
 else:
-    slow_print(f"Hi, I'm Jarvis Model {VERSION}, I am a Simple Chatbot who is currently not fully developed but I'll do my best\nHow can I help you today?")
-    slow_print("(say \"model stark\" to talk more, or \"model codex\" to code)")
+    slow_print(f"Hi, I'm Jarvis Model Original {VERSION}, I chat, look things up, and write Python and websites\nHow can I help you today?")
+    slow_print("(say \"model stark\" to talk to my new AI)")
 slow_print("(type /help to see my commands)")
 if saved["name"]:
     slow_print(f"Welcome back, {saved['name']}!")
 
 while True:
     typed = input("\n>...")
-    if saved["model"] == "codex" and codex.needs_more(typed):
+    if codex.needs_more(typed):
         typed = codex.read_block(typed)
-    user_input = typed.strip()
-    if saved["model"] != "codex":
-        user_input = user_input.replace("⏎", " ")  # how the page sends a new line
+    user_input = typed.strip()   # ⏎ is how the page sends a new line
 
     # Commands like /help
     if user_input.startswith("/"):
@@ -4482,19 +4541,19 @@ while True:
         elif "\n" in reply:
             slow_print(reply, 0.003)  # lists print faster
         else:
-            slow_print(polish(reply) if saved["model"] == "stark" else reply)
+            slow_print(polish(reply))
         continue
 
-    if not clean(user_input) and not (saved["model"] == "codex" and user_input):
+    if not user_input:
         continue
 
     messages.append(user_input)
     steps.clear()
     searched = False
     reply = answer(user_input)
-    if saved["model"] == "stark" and not searched and not safety_skill(user_input.lower()):
+    if saved["model"] == "original" and not answered_live and not searched and not safety_skill(user_input.lower()):
         think()
     if corrected:
         slow_print(f"(auto correct: {corrected})")
     if reply:
-        slow_print(reply, 0.003 if saved["model"] == "codex" and "\n" in reply else 0.02)
+        slow_print(reply, 0.003 if "\n" in reply else 0.02)
