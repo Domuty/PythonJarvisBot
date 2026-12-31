@@ -2957,6 +2957,13 @@ def knowledge_skill(text):
             if found[1] in (symbol.lower(), number):
                 return fact(f"that's {name}, symbol {symbol}, number {number}")
 
+    # "how old is messi" and "when was minecraft released"
+    if re.match(r"(how (old|tall|far|fast|big|deep|heavy|long)|when|who (?!is\b|was\b|are\b|were\b))", text) and web_question(text):
+        if not re.search(r"\b(best|worst|better|favorite)\b", text):
+            reply = web_answer(text)
+            if reply:
+                return reply
+
     # Everything else
     found = (re.fullmatch(r"(?:what|who|where) (?:is|are|was|were) (?:a |an |the |some )?(?:meaning of |definition of )?(.+)", text)
              or re.fullmatch(r"what does (?:the word )?(.+?) mean", text) or re.fullmatch(r"(?:define|describe|explain) (?:a |an |the |what )?(.+?)(?: is| are| means)?", text)
@@ -3020,7 +3027,7 @@ def search_web(query):
         time.sleep(0.15)
     searched = True
     options = {"action": "query", "format": "json", "formatversion": 2, "origin": "*", "generator": "search", "gsrsearch": query, "gsrlimit": 5,
-               "prop": "extracts|pageprops", "ppprop": "disambiguation", "exintro": 1, "explaintext": 1, "exlimit": 5, "redirects": 1}
+               "prop": "extracts|pageprops|description", "ppprop": "disambiguation", "exintro": 1, "explaintext": 1, "exlimit": 5, "redirects": 1}
     page = get_page(WEB_ADDRESS + urllib.parse.urlencode(options))
     print("\r" + " " * 24 + "\r", end="", flush=True)
     try:
@@ -3031,6 +3038,14 @@ def search_web(query):
     web_results[query] = pages
     return pages
 
+# Cut a long sentence at a comma if there is one, so it doesn't stop in the middle of a thought
+def shorten(text, limit):
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    comma = max(cut.rfind(", "), cut.rfind("; "))
+    return cut[:comma] if comma > limit / 3 else cut.rsplit(" ", 1)[0] + "…"
+
 # Split a page into sentences, without the (pronunciation) parts
 def sentences(text):
     before = None
@@ -3038,7 +3053,7 @@ def sentences(text):
         before = text
         text = re.sub(r"\s*\([^()]*\)", "", text)
     text = re.sub(r"\s+([,.;])", r"\1", re.sub(r"\s+", " ", text)).strip()
-    return [part.strip() for part in re.split(r"(?<=[a-z0-9\"'%][a-z0-9\"'%)][.!?])\s+(?=[A-Z0-9\"'])", text) if part.strip()]
+    return [part.strip() for part in re.split(r"(?:(?<=[a-z0-9\"'%][a-z0-9\"'%)][.!?])|(?<= \d[.!?]))\s+(?=[A-Z0-9\"'])", text) if part.strip()]
 
 small_talk_words = set("a an the is are was were be been do does did can could will would should of in on at to for from by with and or what who when where why how which whose many much long old tall far big it its this that there their they he she his her i you me my your tell about explain define describe search happened".split())
 same_meaning = [{"won", "win", "wins", "winner", "winners", "champion", "champions", "victory", "winning"}, {"made", "make", "makes", "created", "creator", "invented", "invent", "founded", "founder", "developed", "released", "built", "wrote", "written", "patent", "patented", "patenting", "credited"},
@@ -3052,10 +3067,12 @@ def find_sentence(page, kind, wanted, place):
     title = set(key_words(page["title"]))
     words = set(wanted) - title  # the page is already about its title
     verbs = set().union(*(group for group in same_meaning if set(wanted) & group))
+    if kind == "how old":  # for things: when they were made
+        verbs = {"founded", "established", "built", "constructed", "completed", "opened", "created", "released", "formed", "launched", "began", "dates", "invented"}
     words -= verbs
     # What the answer should look like
     looks_right = {"when": r"\b(1\d{3}|20\d\d)\b", "what year": r"\b(1\d{3}|20\d\d)\b", "why": r"\b(because|due to|caused|result|comes? from|since|so that)\b",
-                   "how many": r"\d", "how much": r"[$€£]|\d", "how old": r"\b(1\d{3}|20\d\d|years)\b", "how fast": r"\d.*\b(km/h|mph|m/s|kilomet\w+ per|miles per)", "how heavy": r"\d.*\b(kg|kilograms?|pounds|lb|tonnes?|tons?|grams?)\b",
+                   "how many": r"\d", "how much": r"[$€£]|\d", "how old": r"\b(1\d{3}|20\d\d)\b", "how fast": r"\d.*\b(km/h|mph|m/s|kilomet\w+ per|miles per)", "how heavy": r"\d.*\b(kg|kilograms?|pounds|lb|tonnes?|tons?|grams?)\b",
                    "who": r"."}.get(kind, r"\d[\d,.]* ?((m|b)illion )?(m|km|cm|ft|mi|feet|foot|inches|met(er|re)s?|kilomet(er|re)s?|miles?|light.years?|square)\b")
     lines = sentences(page["extract"])
     best = None
@@ -3072,8 +3089,47 @@ def find_sentence(page, kind, wanted, place):
             best = (points, lines, number)
     return best
 
+date_pattern = r"\d{1,2} [A-Z][a-z]+ \d{4}|[A-Z][a-z]+ \d{1,2}, \d{4}|\d{4}"
+
+def read_date(text):
+    for style in ("%d %B %Y", "%B %d, %Y"):
+        try:
+            return datetime.strptime(text, style)
+        except ValueError:
+            pass
+    return None
+
+# Birthdays, ages and when somebody died
+def life_answer(asked, page):
+    asked = plain(asked)
+    wants_age = re.search(r"\bhow old\b|\bage\b", asked)
+    wants_birth = re.search(r"\bborn\b|\bbirthday\b|\bbirth\b", asked)
+    wants_death = re.search(r"\bdie\b|\bdied\b|\bdeath\b", asked)
+    start = page["extract"][:600]
+    born = re.search(rf"\bborn\b[^()\d]{{0,60}}({date_pattern})", start)
+    lived = re.search(rf"({date_pattern})[^()]{{0,40}}? ?[–-] ?[^()\d]{{0,40}}({date_pattern})", start)
+    is_person = born or re.search(r"\((born|c\.|\d{3,4})[^()]*\)$", page.get("description", ""))
+    if not (wants_age or wants_birth or wants_death) or not is_person or not (born or lived):
+        return None
+    name = page["title"].split(" (")[0]
+    birth_text = born[1] if born else lived[1]
+    death_text = lived[2] if lived else ""
+    if wants_death:
+        return f"{name} died on {death_text}" if read_date(death_text) else f"{name} died in {death_text}" if death_text else f"as far as I can tell, {name} is still alive"
+    birth, end = read_date(birth_text), read_date(death_text) if death_text else datetime.now()
+    when = f"on {birth_text}" if birth else f"in {birth_text}"
+    if wants_birth and not wants_age:
+        return f"{name} was born {when}"
+    if birth and end:
+        age = str(end.year - birth.year - ((end.month, end.day) < (birth.month, birth.day)))
+    else:
+        age = "about " + str(int((death_text or str(datetime.now().year))[-4:]) - int(birth_text[-4:]))
+    if death_text:
+        return f"{name} lived to be {age}, from {birth_text} to {death_text}"
+    return f"{name} is {age} years old, born {when}"
+
 def web_answer(asked, topic=""):
-    query = topic or " ".join(key_words(asked))
+    query = topic or " ".join(word for word in key_words(asked) if word not in ("born", "die", "died", "birthday", "birth", "age", "death"))
     if not query or len(query) > 100:
         return None
     if not_for_web.search(asked) or not_for_web.search(query):
@@ -3086,11 +3142,22 @@ def web_answer(asked, topic=""):
         pages = [page for page in pages if not re.search(r"\b(is|was) (an?|the) [^.]{0,60}\b(song|single|album|film|movie|novel|episode|band|play|book|series)\b", page["extract"][:300])]
     if not pages:
         return None
+    # The page called exactly what you asked about comes first, so "fortnite" beats "lego fortnite"
+    actions = {"born", "die", "died", "birthday", "birth", "age", "death"}.union(*same_meaning)
+    subject = [word for word in key_words(query) if word not in actions]
+    pages.sort(key=lambda page: key_words(page["title"].split(" (")[0]) != subject)
+    exact = key_words(pages[0]["title"].split(" (")[0]) == subject
+    life = life_answer(asked, pages[0])
+    if life:
+        more_to_say[:] = sentences(pages[0]["extract"])
+        return fact(life)
     lines, chosen, sure = sentences(pages[0]["extract"]), 0, True
     # "when", "how many" and "who won" need the sentence with the answer, not just the first one
     kind = re.match(r"(when|what year|why|how (?:many|much|old|tall|long|far|big|high|fast|deep|heavy)|who (?!is\b|was\b|are\b))", plain(asked))
     if kind:
         found = [find_sentence(page, kind[1].strip(), wanted, place) for place, page in enumerate(pages)]
+        if exact and found[0]:
+            found = found[:1]
         found = [result for result in found if result]
         if found:
             points, lines, chosen = max(found, key=lambda result: result[0])
@@ -3100,7 +3167,7 @@ def web_answer(asked, topic=""):
         return None
     reply = lines[chosen]
     if len(reply) > 320:
-        reply = reply[:317].rsplit(" ", 1)[0] + "..."
+        reply = shorten(reply, 320)
     more_to_say[:] = lines[chosen + 1:]
     # A short first sentence gets the next one too
     if len(reply) < 90 and more_to_say and len(more_to_say[0]) < 200:
@@ -3115,7 +3182,7 @@ def more_skill(text):
             return "that's all i found on that one"
         note("reading more")
         line = more_to_say.pop(0)
-        return fact(line if len(line) < 400 else line[:397].rsplit(" ", 1)[0] + "...")
+        return fact(shorten(line, 400))
 
 skills.insert(1, more_skill)
 
@@ -3160,6 +3227,8 @@ def get_reply(words):
     asking = is_question(" ".join(words))
     for before, line_words, after in replies:
         score = similarity(set(words), line_words)
+        if "988" in after and not {"i", "me", "myself"} & set(words):
+            continue  # "when did einstein die" isn't about you
 
         # How close a line has to be, and how much it counts (raise "needed" to make Jarvis pickier)
         if said and before == said[-1]:
@@ -3263,7 +3332,8 @@ def respond(text):
     # Jarvis just asked what he should have said
     words = fix_typos(clean(text))
     statement, asked_back = split_question(words)
-    if asked and not text.endswith("?") and not asked_back:
+    sad_news = re.search(r"\b(died|dead|passed away|funeral|cancer|hospital|dying)\b|\bmy \w+ die\b", text.lower())
+    if asked and not text.endswith("?") and not asked_back and not sad_news:
         if re.fullmatch(r"(skip|no|nope|nah|nothing|never ?mind|idk|i don'?t know)[.!]*", text.lower().replace("’", "'")):
             said.append("okay, no problem")
             return said[-1]
@@ -3310,7 +3380,7 @@ def respond(text):
     if not reply and web_question(text):
         reply = web_answer(text)
 
-    if not reply and not is_question(text) and re.search(r"\b(died|dead|passed away|funeral|cancer|hospital|dying)\b", text.lower()):
+    if not reply and sad_news and (not is_question(text) or " my " in text.lower()):
         reply = "i'm so sorry, that's really hard, do you want to talk about it"
 
     # You told him something new, so he asks about it. If you asked him something new, he wants to learn it
@@ -3598,7 +3668,7 @@ def polish(text):
     if last_fact and last_fact in text:
         before, after = text.split(last_fact, 1)
         shown = last_fact[:1].upper() + last_fact[1:]
-        return " ".join(filter(None, [polish(before), shown.rstrip(".") + ".", polish(after.lstrip(". "))]))
+        return " ".join(filter(None, [polish(before), (shown if shown.endswith("…") else shown.rstrip(".") + "."), polish(after.lstrip(". "))]))
     if not text.strip():
         return ""
     done = []
@@ -4151,7 +4221,7 @@ def answer(text):
 
 # ---------- Commands: everything that starts with / ----------
 
-VERSION = "1.50"  # goes up with every update: +0.10 for big ones, +0.01 for small ones
+VERSION = "1.51"  # goes up with every update: +0.10 for big ones, +0.01 for small ones
 
 def help_command(rest):
     lines = [f"Jarvis {VERSION} commands:", ""]
