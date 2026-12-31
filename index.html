@@ -63,8 +63,15 @@ input.addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || e.isComposing) return;
   const line = input.value + "\n";
   input.value = "";
-  print(line);
+  print(line.replaceAll("⏎", "\n"));
   send(line);
+});
+// The box only holds one line, so pasted code keeps its new lines as ⏎
+input.addEventListener("paste", (e) => {
+  const text = e.clipboardData.getData("text").replace(/\r\n?/g, "\n").replace(/\n+$/, "");
+  if (!text.includes("\n")) return;
+  e.preventDefault();
+  input.setRangeText(text.replaceAll("\n", "⏎"), input.selectionStart, input.selectionEnd, "end");
 });
 document.addEventListener("click", () => {
   if (!String(getSelection())) input.focus({ preventScroll: true });

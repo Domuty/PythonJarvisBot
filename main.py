@@ -3,6 +3,7 @@ import urllib.parse, urllib.request
 from datetime import datetime
 from difflib import get_close_matches
 from itertools import combinations
+import codex  # Jarvis Codex, the model that writes code
 
 # One message per line, with a blank line between conversations
 conversations = """
@@ -2798,7 +2799,7 @@ def forget_skill(text):
     if re.fullmatch(r"forget everything[.!]*", text):
         for asked, answer in list(saved["learned"]):
             unlearn(asked)
-        saved.update(name="", facts={}, likes=[])
+        saved.update(name="", facts={}, likes=[], code={}, challenges=[])
         stark.update(doing="", closer="", topic="", asked=0, waiting=None, new_facts=[])
         save_memory()
         return "okay, i forgot your name and everything you taught me"
@@ -4154,18 +4155,19 @@ def activity_skill(text, words, mine):
 # ---------- Switching models ----------
 
 def switch_model(text):
+    text = re.sub(r"^(?:hey |ok |yo )?jarvis,? codex[.!]?$", "model codex", text.lower().strip())
     text = re.sub(r"[^\w\s.]", "", text.lower()).strip(" .")
     text = re.sub(r"^(hey |ok |okay |yo )?(jarvis )?(please |can you |could you )?", "", text)
     if re.fullmatch(r"(what|which) (model|version) (are you|is this|am i using)( on| using)?|(list |show )?(the |your )?models", text):
-        return f"i'm on model {saved['model']}. you can say \"model stark\" or \"model classic\""
+        return f"i'm on model {saved['model']}. you can say \"model stark\", \"model codex\" or \"model classic\""
 
-    found = re.fullmatch(r"((?:switch|change|go|swap)(?: over| back)?(?: to)?|use|load|run|activate|be)? ?(?:the )?(?:jarvis )?(model|mode|version)? ?(stark|classic|old|normal|original|1\.\d+)?(?: jarvis)?( model| mode| version)?( please)?", text)
-    if not found or not (found[1] or found[2] or found[3] in ("stark", "classic")):
+    found = re.fullmatch(r"((?:switch|change|go|swap)(?: over| back)?(?: to)?|use|load|run|activate|be)? ?(?:the )?(?:jarvis )?(model|mode|version)? ?(stark|codex|classic|old|normal|original|1\.\d+)?(?: jarvis)?( model| mode| version)?( please)?", text)
+    if not found or not (found[1] or found[2] or found[3] in ("stark", "codex", "classic")):
         return None
     if found[3]:
-        new = "stark" if found[3] == "stark" else "classic"
+        new = found[3] if found[3] in ("stark", "codex") else "classic"
     elif found[1] and (found[2] or found[4]) and found[1].startswith(("switch", "change", "swap")):
-        new = "classic" if saved["model"] == "stark" else "stark"  # just "switch model"
+        new = "stark" if saved["model"] == "classic" else "classic"  # just "switch model"
     else:
         return None
 
@@ -4177,8 +4179,32 @@ def switch_model(text):
     if new == "stark":
         said.append("so what are you into these days")
         return "model stark online. i talk more, i stay on topic and i remember what you tell me. so what are you into these days"
+    if new == "codex":
+        return codex_hello
     said.append("what do you want to talk about")
     return "back to model classic, short and simple. what do you want to talk about"
+
+codex_hello = 'Jarvis Codex online. I write, run, fix and explain Python. Try "make a guessing game", type some code, or say "challenge".'
+
+# Codex shows each step of his thinking right when he does it
+def show_step(step):
+    steps[:] = [step]
+    think()
+
+codex.note = show_step
+
+def codex_respond(text):
+    text = codex.straighten(text)
+    reply = None if safety_skill(text.lower()) else codex.reply(text, saved, save_memory)
+    if reply is not None:
+        return reply
+    global question
+    question = ""
+    reply = respond(text.replace("\n", " "))
+    if question or reply in follow_ups:
+        question = ""
+        return 'I\'m not sure what you mean. I can write code, run it, fix it or explain it. Say "what can you make" for ideas.'
+    return polish(reply)
 
 # "good what are you doing" is an answer and a question, so he reacts to the first part too
 mood_reactions = {
@@ -4207,6 +4233,8 @@ def answer(text):
     global question
     reply = switch_model(text)
     mood = ""
+    if not reply and saved["model"] == "codex":
+        return codex_respond(text)
     if not reply and not safety_skill(text.lower()):
         mood, text = split_mood(text)
     if reply:
@@ -4221,7 +4249,7 @@ def answer(text):
 
 # ---------- Commands: everything that starts with / ----------
 
-VERSION = "1.51"  # goes up with every update: +0.10 for big ones, +0.01 for small ones
+VERSION = "1.61"  # goes up with every update: +0.10 for big ones, +0.01 for small ones
 
 def help_command(rest):
     lines = [f"Jarvis {VERSION} commands:", ""]
@@ -4229,9 +4257,14 @@ def help_command(rest):
     return "\n".join(lines)
 
 def model_command(name):
-    if name in ("stark", "classic"):
+    if name in ("stark", "codex", "classic"):
         return switch_model("model " + name)
     return switch_model("what model are you")
+
+def codex_command(job, code=""):
+    if saved["model"] != "codex":
+        return "that one is for Codex. type /codex to switch to him"
+    return codex.reply(f"{job}\n{code}" if code else job, saved, save_memory)
 
 def lines_after(*openers):
     openers = [set(clean(opener)) for opener in openers]
@@ -4310,9 +4343,14 @@ def reset_command(rest):
 # To add a command: "/name": (how to type it, what it does, the function that runs it)
 commands = {
     "/help": ("/help", "show this list", help_command),
-    "/model": ("/model stark", "switch model (stark or classic)", model_command),
+    "/model": ("/model stark", "switch model (stark, codex or classic)", model_command),
     "/stark": ("/stark", "switch to Stark, he talks more", lambda rest: model_command("stark")),
+    "/codex": ("/codex", "switch to Codex, he writes Python", lambda rest: model_command("codex")),
     "/classic": ("/classic", "switch to Classic, short and simple", lambda rest: model_command("classic")),
+    "/run": ("/run", "run the code Codex just made", lambda rest: codex_command("run it", rest)),
+    "/fix": ("/fix", "fix the code", lambda rest: codex_command("fix it", rest)),
+    "/explain": ("/explain", "explain the code", lambda rest: codex_command("explain it", rest)),
+    "/challenge": ("/challenge", "get a coding challenge", lambda rest: codex_command("challenge")),
     "/joke": ("/joke", "hear a joke", joke_command),
     "/fact": ("/fact", "hear a random fact", fact_command),
     "/define": ("/define quasar", "look up a word", define_command),
@@ -4346,20 +4384,28 @@ known_words = set(word_counts)
 for info in topics.values():
     known_words.update(info["words"])
 load_knowledge()
+codex.load_library()
 load_memory()
 known_words.update(word_counts)
 
 if saved["model"] == "stark":
     slow_print(f"Hi, I'm Jarvis Model Stark {VERSION}, I talk more and I remember what you tell me but am currently limited and cannot build projects.\nHow can I help you today?")
+elif saved["model"] == "codex":
+    slow_print(f'Hi, I\'m Jarvis Codex {VERSION}, I write, run, fix and explain Python\nTry "make a guessing game", type some code, or say "what can you make"')
 else:
     slow_print(f"Hi, I'm Jarvis Model {VERSION}, I am a Simple Chatbot who is currently not fully developed but I'll do my best\nHow can I help you today?")
-    slow_print("(say \"model stark\" to try my new model)")
+    slow_print("(say \"model stark\" to talk more, or \"model codex\" to code)")
 slow_print("(type /help to see my commands)")
 if saved["name"]:
     slow_print(f"Welcome back, {saved['name']}!")
 
 while True:
-    user_input = input("\n>...").strip()
+    typed = input("\n>...")
+    if saved["model"] == "codex" and codex.needs_more(typed):
+        typed = codex.read_block(typed)
+    user_input = typed.strip()
+    if saved["model"] != "codex":
+        user_input = user_input.replace("⏎", " ")  # how the page sends a new line
 
     # Commands like /help
     if user_input.startswith("/"):
@@ -4372,7 +4418,7 @@ while True:
             slow_print(polish(reply) if saved["model"] == "stark" else reply)
         continue
 
-    if not clean(user_input):
+    if not clean(user_input) and not (saved["model"] == "codex" and user_input):
         continue
 
     messages.append(user_input)
@@ -4381,4 +4427,5 @@ while True:
     reply = answer(user_input)
     if saved["model"] == "stark" and not searched and not safety_skill(user_input.lower()):
         think()
-    slow_print(reply)
+    if reply:
+        slow_print(reply, 0.003 if saved["model"] == "codex" and "\n" in reply else 0.02)

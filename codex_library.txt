@@ -1,0 +1,2608 @@
+What Jarvis Codex knows. Each part starts with @@ and says what kind it is:
+  @@ program | name | words people use | what it is        (<<high:100>> is a spot he fills in with your number)
+  @@ lesson | name | words that bring it up               (what it is, then --- and an example)
+  @@ challenge | name | function | task                   (tests, then --- hint, then --- solution)
+
+@@ program | number guessing game | guess number higher lower | A guessing game
+import random
+
+number = random.randint(<<low:1>>, <<high:100>>)
+guesses = 0
+
+while True:
+    guess = int(input("Guess a number from <<low:1>> to <<high:100>>: "))
+    guesses += 1
+    if guess < number:
+        print("Higher!")
+    elif guess > number:
+        print("Lower!")
+    else:
+        print(f"You got it in {guesses} guesses!")
+        break
+
+@@ program | rock paper scissors | game computer | Rock paper scissors, first to win enough rounds
+import random
+
+wins_needed = <<rounds:3>>
+beats = {"rock": "scissors", "paper": "rock", "scissors": "paper"}
+you, computer = 0, 0
+
+while you < wins_needed and computer < wins_needed:
+    choice = input("rock, paper or scissors? ").lower().strip()
+    if choice not in beats:
+        print("Pick rock, paper or scissors.")
+        continue
+    other = random.choice(list(beats))
+    print(f"Computer picked {other}")
+    if choice == other:
+        print("Tie!")
+    elif beats[choice] == other:
+        you += 1
+        print("You win this one!")
+    else:
+        computer += 1
+        print("Computer wins this one!")
+    print(f"You {you} - {computer} Computer")
+
+print("You won the match!" if you > computer else "Computer won the match!")
+
+@@ program | hangman | word game letter guessing | Hangman
+import random
+
+words = ["python", "soccer", "computer", "rocket", "jarvis", "keyboard", "pizza", "dragon"]
+word = random.choice(words)
+guessed = set()
+lives = <<lives:6>>
+
+while lives > 0:
+    shown = " ".join(letter if letter in guessed else "_" for letter in word)
+    print(f"\n{shown}   lives: {lives}")
+    if "_" not in shown:
+        print("You win!")
+        break
+    letter = input("Guess a letter: ").lower().strip()
+    if len(letter) != 1 or letter in guessed:
+        print("Type one new letter.")
+        continue
+    guessed.add(letter)
+    if letter not in word:
+        lives -= 1
+        print("Nope!")
+else:
+    print(f"Out of lives. The word was {word}.")
+
+@@ program | tic tac toe | game board x o two player | Tic tac toe against the computer
+import random
+
+board = [str(number) for number in range(1, 10)]
+lines = [(0, 1, 2), (3, 4, 5), (6, 7, 8), (0, 3, 6), (1, 4, 7), (2, 5, 8), (0, 4, 8), (2, 4, 6)]
+
+def show():
+    for row in range(0, 9, 3):
+        print(" | ".join(board[row:row + 3]))
+    print()
+
+def winner(mark):
+    return any(all(board[spot] == mark for spot in line) for line in lines)
+
+def empty():
+    return [spot for spot in range(9) if board[spot] not in "XO"]
+
+def computer_move():
+    # Win if possible, then block, then take the middle, then anywhere
+    for mark in "OX":
+        for spot in empty():
+            before, board[spot] = board[spot], mark
+            good = winner(mark)
+            board[spot] = before
+            if good:
+                return spot
+    return 4 if 4 in empty() else random.choice(empty())
+
+while True:
+    show()
+    choice = input("Pick a spot from 1 to 9: ")
+    if not choice.isdigit() or int(choice) - 1 not in empty():
+        print("That spot doesn't work.")
+        continue
+    board[int(choice) - 1] = "X"
+    if winner("X"):
+        show()
+        print("You win!")
+        break
+    if not empty():
+        show()
+        print("Tie!")
+        break
+    board[computer_move()] = "O"
+    if winner("O"):
+        show()
+        print("Computer wins!")
+        break
+
+@@ program | quiz game | question answer score trivia test | A quiz that keeps score
+questions = {
+    "What planet is known as the red planet? ": "mars",
+    "How many legs does a spider have? ": "8",
+    "What is the capital of France? ": "paris",
+    "What language is this written in? ": "python",
+}
+score = 0
+
+for question, answer in questions.items():
+    if input(question).lower().strip() == answer:
+        print("Correct!")
+        score += 1
+    else:
+        print(f"Nope, it's {answer}.")
+
+print(f"You got {score} out of {len(questions)}.")
+
+@@ program | math quiz | practice multiplication addition question | A math quiz with random questions
+import random
+
+questions = <<questions:5>>
+score = 0
+
+for number in range(questions):
+    a, b = random.randint(1, 12), random.randint(1, 12)
+    sign = random.choice("+-*")
+    answer = {"+": a + b, "-": a - b, "*": a * b}[sign]
+    guess = input(f"{a} {sign} {b} = ")
+    if guess.strip() == str(answer):
+        print("Right!")
+        score += 1
+    else:
+        print(f"It was {answer}.")
+
+print(f"Score: {score}/{questions}")
+
+@@ program | calculator | add subtract multiply divide math | A calculator
+def calculate(a, sign, b):
+    if sign == "+":
+        return a + b
+    if sign == "-":
+        return a - b
+    if sign == "*":
+        return a * b
+    if sign == "/":
+        return a / b if b != 0 else "You can't divide by zero"
+    return "I don't know that sign"
+
+while True:
+    first = input("First number (or q to quit): ")
+    if first == "q":
+        break
+    sign = input("+, -, * or /: ")
+    second = input("Second number: ")
+    try:
+        print("=", calculate(float(first), sign, float(second)))
+    except ValueError:
+        print("Those need to be numbers.")
+
+@@ program | password generator | random secure strong | A random password generator
+import secrets
+import string
+
+length = <<length:12>>
+characters = string.ascii_letters + string.digits + "!@#$%&*"
+password = "".join(secrets.choice(characters) for i in range(length))
+
+print("Your new password:", password)
+
+@@ program | password checker | strong strength weak test | Checks how strong a password is
+def strength(password):
+    points = 0
+    points += len(password) >= 8
+    points += len(password) >= 12
+    points += any(letter.isupper() for letter in password)
+    points += any(letter.isdigit() for letter in password)
+    points += any(not letter.isalnum() for letter in password)
+    return ["very weak", "weak", "okay", "good", "strong", "very strong"][points]
+
+password = input("Type a made up password to test: ")
+print("That one is", strength(password))
+
+@@ program | dice roll | random sides game | Rolls some dice
+import random
+
+dice = <<dice:2>>
+sides = <<sides:6>>
+rolls = [random.randint(1, sides) for i in range(dice)]
+
+print("You rolled:", *rolls)
+print("Total:", sum(rolls))
+
+@@ program | coin flip | heads tails random | Flips a coin lots of times
+import random
+
+flips = <<flips:10>>
+results = [random.choice(["heads", "tails"]) for i in range(flips)]
+
+print(*results)
+print("Heads:", results.count("heads"))
+print("Tails:", results.count("tails"))
+
+@@ program | countdown timer | clock seconds alarm count down | A countdown
+import time
+
+seconds = <<seconds:10>>
+
+while seconds > 0:
+    print(seconds)
+    time.sleep(1)
+    seconds -= 1
+
+print("Time's up!")
+
+@@ program | stopwatch | time clock lap measure | A stopwatch
+import time
+
+input("Press enter to start")
+start = time.time()
+input("Press enter to stop")
+print(f"{time.time() - start:.2f} seconds")
+
+@@ program | reaction time game | fast speed click test | Tests how fast you react
+import random
+import time
+
+print("Press enter as soon as you see GO")
+time.sleep(random.uniform(2, 5))
+start = time.time()
+input("GO! ")
+print(f"{(time.time() - start) * 1000:.0f} milliseconds")
+
+@@ program | typing test | speed words per minute wpm fast | A typing speed test
+import random
+import time
+
+sentences = [
+    "the quick brown fox jumps over the lazy dog",
+    "practice makes progress one line at a time",
+    "every big program started as a small one",
+]
+sentence = random.choice(sentences)
+
+print("Type this:\n" + sentence)
+start = time.time()
+typed = input("> ")
+minutes = (time.time() - start) / 60
+right = sum(a == b for a, b in zip(typed, sentence))
+
+print(f"Speed: {len(typed) / 5 / max(minutes, 0.001):.0f} words per minute")
+print(f"Accuracy: {right / len(sentence):.0%}")
+
+@@ program | to do list | task tasks notes checklist organizer | A to do list
+tasks = []
+
+while True:
+    print("\nYour list:")
+    for number, task in enumerate(tasks, 1):
+        print(f"{number}. {task}")
+    choice = input("add, done or quit? ").lower().strip()
+    if choice == "add":
+        tasks.append(input("What do you need to do? "))
+    elif choice == "done":
+        number = input("Which number? ")
+        if number.isdigit() and 1 <= int(number) <= len(tasks):
+            print("Nice, finished:", tasks.pop(int(number) - 1))
+    elif choice == "quit":
+        break
+
+@@ program | mad libs | story funny game word fill | Mad libs
+animal = input("An animal: ")
+food = input("A food: ")
+place = input("A place: ")
+verb = input("Something you do: ")
+number = input("A number: ")
+
+print(f"""
+One day a giant {animal} walked into {place}.
+It ate {number} plates of {food} and then started to {verb}.
+Nobody at {place} has ever been the same.
+""")
+
+@@ program | story generator | random funny writer | Makes a random story
+import random
+
+heroes = ["a tired robot", "a brave penguin", "a lost astronaut", "a very small dragon"]
+places = ["on the moon", "in a soccer stadium", "under the ocean", "inside a computer"]
+problems = ["lost its map", "forgot its own name", "woke up a giant", "ran out of snacks"]
+endings = ["and became famous", "and went home happy", "and opened a pizza shop", "and slept for a year"]
+
+print(f"Once there was {random.choice(heroes)} {random.choice(places)}.")
+print(f"It {random.choice(problems)}, made a new friend, {random.choice(endings)}.")
+
+@@ program | magic 8 ball | fortune answer question random | A magic 8 ball
+import random
+
+answers = ["Yes, for sure", "Probably", "Ask again later", "Don't count on it", "No way", "It looks good", "Maybe"]
+
+while True:
+    question = input("Ask a yes or no question (or quit): ")
+    if question.lower() == "quit":
+        break
+    print(random.choice(answers))
+
+@@ program | text adventure game | story choose choice rpg quest dungeon | A text adventure you can add to
+rooms = {
+    "cave": {"text": "You're in a dark cave. There's a light to the north.", "north": "forest"},
+    "forest": {"text": "Tall trees all around. A castle is east, the cave is south.", "south": "cave", "east": "castle"},
+    "castle": {"text": "The castle door is open. You found the treasure!"},
+}
+place = "cave"
+
+while True:
+    print("\n" + rooms[place]["text"])
+    exits = [way for way in rooms[place] if way != "text"]
+    if not exits:
+        print("The end!")
+        break
+    way = input(f"Which way? ({', '.join(exits)}) ").lower().strip()
+    if way in exits:
+        place = rooms[place][way]
+    elif way == "quit":
+        break
+    else:
+        print("You can't go that way.")
+
+@@ program | battle game | fight monster rpg health attack boss enemy | A turn based monster battle
+import random
+
+you, monster = <<health:30>>, <<monster:40>>
+
+while you > 0 and monster > 0:
+    print(f"\nYou: {you}   Monster: {monster}")
+    move = input("attack or heal? ").lower().strip()
+    if move == "heal":
+        healed = random.randint(4, 10)
+        you += healed
+        print(f"You heal {healed}.")
+    else:
+        hit = random.randint(3, 12)
+        monster -= hit
+        print(f"You hit it for {hit}.")
+    if monster > 0:
+        hit = random.randint(2, 9)
+        you -= hit
+        print(f"The monster hits you for {hit}.")
+
+print("You won!" if you > 0 else "The monster won.")
+
+@@ program | penalty shootout game | soccer goalie kick shoot goal | A soccer penalty shootout
+import random
+
+spots = ["left", "middle", "right"]
+you, computer = 0, 0
+
+for kick in range(1, <<kicks:5>> + 1):
+    shot = input(f"\nKick {kick}! left, middle or right? ").lower().strip()
+    dive = random.choice(spots)
+    if shot not in spots:
+        print("You missed the whole goal!")
+    elif shot == dive:
+        print(f"Saved! The goalie went {dive}.")
+    else:
+        you += 1
+        print(f"GOAL! The goalie went {dive}.")
+    save = input("Now you're the goalie. left, middle or right? ").lower().strip()
+    shot = random.choice(spots)
+    if save == shot:
+        print("What a save!")
+    else:
+        computer += 1
+        print(f"They scored to the {shot}.")
+    print(f"You {you} - {computer} Computer")
+
+print("You win!" if you > computer else "You lose!" if you < computer else "It's a tie!")
+
+@@ program | league table | soccer team points standing season score | A league table that sorts itself
+results = [
+    ("PSG", 3, "Lyon", 1),
+    ("Lyon", 2, "Nice", 2),
+    ("Nice", 0, "PSG", 2),
+]
+points = {}
+
+for home, home_goals, away, away_goals in results:
+    points.setdefault(home, 0)
+    points.setdefault(away, 0)
+    if home_goals > away_goals:
+        points[home] += 3
+    elif home_goals < away_goals:
+        points[away] += 3
+    else:
+        points[home] += 1
+        points[away] += 1
+
+for place, (team, total) in enumerate(sorted(points.items(), key=lambda item: -item[1]), 1):
+    print(f"{place}. {team:<8} {total} points")
+
+@@ program | blackjack | card game 21 twenty one deck | Blackjack against the dealer
+import random
+
+cards = [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10, 10, 11]
+
+def total(hand):
+    points = sum(hand)
+    aces = hand.count(11)
+    while points > 21 and aces:
+        points -= 10
+        aces -= 1
+    return points
+
+you = [random.choice(cards), random.choice(cards)]
+dealer = [random.choice(cards), random.choice(cards)]
+
+while total(you) < 21:
+    print(f"You have {you} = {total(you)}. The dealer shows {dealer[0]}.")
+    if input("hit or stand? ").lower().strip() != "hit":
+        break
+    you.append(random.choice(cards))
+
+while total(you) <= 21 and total(dealer) < 17:
+    dealer.append(random.choice(cards))
+
+print(f"You: {total(you)}   Dealer: {total(dealer)}")
+if total(you) > 21:
+    print("You went over. Dealer wins.")
+elif total(dealer) > 21 or total(you) > total(dealer):
+    print("You win!")
+elif total(you) == total(dealer):
+    print("Tie!")
+else:
+    print("Dealer wins.")
+
+@@ program | deck of cards | shuffle deal card hand | Shuffles a deck and deals cards
+import random
+
+suits = ["hearts", "diamonds", "clubs", "spades"]
+values = ["ace", "2", "3", "4", "5", "6", "7", "8", "9", "10", "jack", "queen", "king"]
+deck = [f"{value} of {suit}" for suit in suits for value in values]
+random.shuffle(deck)
+
+hand = [deck.pop() for i in range(<<cards:5>>)]
+for card in hand:
+    print(card)
+print(len(deck), "cards left")
+
+@@ program | memory game | remember sequence simon number | A number memory game that gets harder
+import random
+
+level = 1
+
+while True:
+    sequence = "".join(random.choice("0123456789") for i in range(level + 2))
+    print("\nRemember this:", sequence)
+    input("Press enter when you're ready")
+    print("\n" * 30)
+    if input("What was it? ").strip() == sequence:
+        level += 1
+        print("Right! It gets harder.")
+    else:
+        print(f"It was {sequence}. You reached level {level}.")
+        break
+
+@@ program | word scramble game | mixed letter unscramble anagram | A word scramble
+import random
+
+words = ["planet", "guitar", "soccer", "python", "winter", "rocket", "castle"]
+word = random.choice(words)
+mixed = word
+while mixed == word:
+    mixed = "".join(random.sample(word, len(word)))
+
+print("Unscramble this:", mixed)
+for tries in range(3, 0, -1):
+    if input(f"Your guess ({tries} left): ").lower().strip() == word:
+        print("You got it!")
+        break
+else:
+    print("It was", word)
+
+@@ program | maze game | grid move wall map | A little maze
+maze = [
+    "#########",
+    "#S..#...#",
+    "#.#.#.#.#",
+    "#.#...#E#",
+    "#########",
+]
+row, column = 1, 1
+moves = {"w": (-1, 0), "s": (1, 0), "a": (0, -1), "d": (0, 1)}
+
+while maze[row][column] != "E":
+    for r, line in enumerate(maze):
+        print("".join("@" if (r, c) == (row, column) else spot for c, spot in enumerate(line)))
+    move = input("w a s d (q to quit): ").lower().strip()
+    if move == "q":
+        break
+    down, right = moves.get(move, (0, 0))
+    if maze[row + down][column + right] != "#":
+        row, column = row + down, column + right
+else:
+    print("You made it out!")
+
+@@ program | connect four game | board drop two player row | Connect four for two players
+rows, columns = 6, 7
+board = [["." for c in range(columns)] for r in range(rows)]
+
+def show():
+    print("\n" + " ".join(str(c + 1) for c in range(columns)))
+    for row in board:
+        print(" ".join(row))
+
+def won(mark):
+    for r in range(rows):
+        for c in range(columns):
+            for down, right in ((0, 1), (1, 0), (1, 1), (1, -1)):
+                spots = [(r + down * i, c + right * i) for i in range(4)]
+                if all(0 <= y < rows and 0 <= x < columns and board[y][x] == mark for y, x in spots):
+                    return True
+    return False
+
+turn = 0
+while turn < rows * columns:
+    show()
+    mark = "XO"[turn % 2]
+    choice = input(f"Player {mark}, pick a column: ")
+    if not choice.isdigit() or not 1 <= int(choice) <= columns or board[0][int(choice) - 1] != ".":
+        print("That column doesn't work.")
+        continue
+    column = int(choice) - 1
+    row = max(r for r in range(rows) if board[r][column] == ".")
+    board[row][column] = mark
+    if won(mark):
+        show()
+        print(f"Player {mark} wins!")
+        break
+    turn += 1
+
+@@ program | high score leaderboard | scores rank top players sort game | A leaderboard
+scores = {"Sam": 120, "Alex": 95, "Max": 150}
+
+name = input("Your name: ")
+score = int(input("Your score: "))
+scores[name] = max(score, scores.get(name, 0))
+
+print("\nLEADERBOARD")
+ranked = sorted(scores.items(), key=lambda player: player[1], reverse=True)
+for place, (player, points) in enumerate(ranked[:<<top:5>>], 1):
+    print(f"{place}. {player:<10} {points}")
+
+@@ program | chatbot | talk bot chat jarvis assistant reply | A small chatbot, like a baby Jarvis
+import random
+
+replies = {
+    "hello": ["hey!", "hi there"],
+    "name": ["i'm a bot, what's your name?"],
+    "joke": ["why did the computer get cold? it left its windows open"],
+    "bye": ["see you later!"],
+}
+
+while True:
+    message = input("You: ").lower()
+    for word, options in replies.items():
+        if word in message:
+            print("Bot:", random.choice(options))
+            break
+    else:
+        print("Bot: i don't know about that yet")
+    if "bye" in message:
+        break
+
+@@ program | temperature converter | celsius fahrenheit degree | Converts temperatures both ways
+degrees = float(input("Temperature: "))
+unit = input("Is that C or F? ").upper().strip()
+
+if unit == "C":
+    print(f"{degrees} C is {degrees * 9 / 5 + 32:.1f} F")
+else:
+    print(f"{degrees} F is {(degrees - 32) * 5 / 9:.1f} C")
+
+@@ program | unit converter | miles kilometers feet meters pounds kilograms inches distance length | Converts common units
+to_other = {
+    "miles": ("kilometers", 1.60934),
+    "kilometers": ("miles", 0.621371),
+    "feet": ("meters", 0.3048),
+    "meters": ("feet", 3.28084),
+    "pounds": ("kilograms", 0.453592),
+    "kilograms": ("pounds", 2.20462),
+    "inches": ("centimeters", 2.54),
+}
+
+unit = input(f"Which unit? ({', '.join(to_other)}) ").lower().strip()
+if unit in to_other:
+    amount = float(input("How many? "))
+    other, number = to_other[unit]
+    print(f"{amount} {unit} is {amount * number:.2f} {other}")
+else:
+    print("I don't have that one.")
+
+@@ program | tip calculator | bill restaurant split money percent | Splits a bill with a tip
+bill = float(input("How much was the bill? "))
+people = int(input("How many people? "))
+tip = <<tip:20>>
+
+total = bill * (1 + tip / 100)
+print(f"With a {tip}% tip it's ${total:.2f}")
+print(f"Each person pays ${total / people:.2f}")
+
+@@ program | savings calculator | interest money bank compound grow invest | Shows how savings grow
+start = <<start:100>>
+monthly = <<monthly:20>>
+rate = 4     # percent per year
+years = <<years:5>>
+
+money = start
+for year in range(1, years + 1):
+    for month in range(12):
+        money = money * (1 + rate / 100 / 12) + monthly
+    print(f"Year {year}: ${money:,.2f}")
+
+@@ program | age calculator | birthday born year old | Works out an age from a birthday
+from datetime import date
+
+year = int(input("Year you were born: "))
+month = int(input("Month (1-12): "))
+day = int(input("Day: "))
+today = date.today()
+
+age = today.year - year - ((today.month, today.day) < (month, day))
+print(f"You're {age} years old.")
+
+@@ program | birthday countdown | days until date left christmas event | Counts the days until a date
+from datetime import date
+
+month = <<month:12>>
+day = <<day:25>>
+today = date.today()
+next_time = date(today.year, month, day)
+if next_time < today:
+    next_time = date(today.year + 1, month, day)
+
+print((next_time - today).days, "days to go")
+
+@@ program | day of the week finder | date weekday calendar | Tells you what weekday a date was
+from datetime import date
+
+when = date(<<year:2010>>, <<month:6>>, <<day:15>>)
+print(when.strftime("%A, %B %d, %Y"))
+
+@@ program | digital clock | time now current hour | Shows the time every second
+import time
+
+for tick in range(<<seconds:5>>):
+    print(time.strftime("%I:%M:%S %p"))
+    time.sleep(1)
+
+@@ program | leap year checker | calendar february | Checks leap years
+year = int(input("Year: "))
+
+if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0):
+    print(year, "is a leap year")
+else:
+    print(year, "is not a leap year")
+
+@@ program | multiplication table | times chart math grid | A multiplication table
+number = <<number:7>>
+
+for i in range(1, 13):
+    print(f"{number} x {i} = {number * i}")
+
+@@ program | fizzbuzz | fizz buzz 3 5 interview | FizzBuzz
+for number in range(1, <<high:100>> + 1):
+    if number % 15 == 0:
+        print("FizzBuzz")
+    elif number % 3 == 0:
+        print("Fizz")
+    elif number % 5 == 0:
+        print("Buzz")
+    else:
+        print(number)
+
+@@ program | fibonacci sequence | series math | Fibonacci numbers, where each one is the two before it added together
+def fibonacci(count):
+    numbers = [0, 1]
+    while len(numbers) < count:
+        numbers.append(numbers[-1] + numbers[-2])
+    return numbers[:count]
+
+print(fibonacci(<<count:15>>))
+
+@@ program | prime checker | prime number test factor | Checks if a number is prime
+def is_prime(number):
+    if number < 2:
+        return False
+    for divisor in range(2, int(number ** 0.5) + 1):
+        if number % divisor == 0:
+            return False
+    return True
+
+number = int(input("Number: "))
+print(number, "is prime" if is_prime(number) else "is not prime")
+
+@@ program | prime factors | factorize factor divide break down | Breaks a number into primes
+def prime_factors(number):
+    factors = []
+    divisor = 2
+    while number > 1:
+        while number % divisor == 0:
+            factors.append(divisor)
+            number //= divisor
+        divisor += 1
+    return factors
+
+print(prime_factors(<<number:360>>))
+
+@@ program | factorial | math multiply recursion | Factorials, using recursion
+def factorial(number):
+    if number <= 1:
+        return 1
+    return number * factorial(number - 1)
+
+print(factorial(<<number:10>>))
+
+@@ program | greatest common divisor | gcd lcm least common multiple factor | GCD and LCM
+def gcd(a, b):
+    while b:
+        a, b = b, a % b
+    return a
+
+a, b = <<a:48>>, <<b:36>>
+print("GCD:", gcd(a, b))
+print("LCM:", a * b // gcd(a, b))
+
+@@ program | collatz sequence | 3n+1 hailstone math | The Collatz sequence
+number = <<number:27>>
+steps = 0
+
+while number != 1:
+    print(number, end=" ")
+    number = number // 2 if number % 2 == 0 else number * 3 + 1
+    steps += 1
+
+print(f"1\nIt took {steps} steps.")
+
+@@ program | pi estimator | estimate circle random monte carlo | Finds pi with random dots
+import random
+
+dots = <<dots:100000>>
+inside = sum(random.random() ** 2 + random.random() ** 2 <= 1 for i in range(dots))
+
+print("pi is about", 4 * inside / dots)
+
+@@ program | quadratic solver | equation algebra roots formula solve | Solves ax² + bx + c = 0
+import cmath
+
+a, b, c = <<a:1>>, <<b:-3>>, <<c:2>>
+root = cmath.sqrt(b ** 2 - 4 * a * c)
+for x in ((-b + root) / (2 * a), (-b - root) / (2 * a)):
+    print("x =", x.real if x.imag == 0 else x)
+
+@@ program | area calculator | circle rectangle triangle shape geometry perimeter | Areas of shapes
+import math
+
+shape = input("circle, rectangle or triangle? ").lower().strip()
+
+if shape == "circle":
+    radius = float(input("Radius: "))
+    print(f"Area: {math.pi * radius ** 2:.2f}")
+elif shape == "rectangle":
+    print("Area:", float(input("Width: ")) * float(input("Height: ")))
+elif shape == "triangle":
+    print("Area:", float(input("Base: ")) * float(input("Height: ")) / 2)
+else:
+    print("I don't know that shape.")
+
+@@ program | pythagorean theorem | hypotenuse triangle right side | Finds the long side of a right triangle
+import math
+
+a, b = <<a:3>>, <<b:4>>
+print("The long side is", math.sqrt(a ** 2 + b ** 2))
+
+@@ program | grade calculator | school average test marks score letter | Turns scores into a grade
+scores = [float(score) for score in input("Your scores, separated by commas: ").split(",")]
+average = sum(scores) / len(scores)
+
+if average >= 90:
+    grade = "A"
+elif average >= 80:
+    grade = "B"
+elif average >= 70:
+    grade = "C"
+elif average >= 60:
+    grade = "D"
+else:
+    grade = "F"
+
+print(f"Average: {average:.1f}, grade: {grade}")
+
+@@ program | statistics calculator | average median mode list data | Mean, median and mode
+from statistics import mean, median, mode
+
+numbers = [float(number) for number in input("Numbers, separated by commas: ").split(",")]
+
+print("Mean:", mean(numbers))
+print("Median:", median(numbers))
+print("Mode:", mode(numbers))
+
+@@ program | palindrome checker | same backwards word | Checks if something reads the same backwards
+text = input("Word or sentence: ")
+letters = "".join(letter for letter in text.lower() if letter.isalnum())
+
+print("It's a palindrome!" if letters == letters[::-1] else "Not a palindrome.")
+
+@@ program | anagram checker | same letter rearrange word | Checks if two words use the same letters
+first = input("First word: ").lower().replace(" ", "")
+second = input("Second word: ").lower().replace(" ", "")
+
+print("Anagrams!" if sorted(first) == sorted(second) else "Not anagrams.")
+
+@@ program | reverse a string | backwards text word flip | Flips text backwards
+text = input("Text: ")
+
+print(text[::-1])
+print(" ".join(text.split()[::-1]))   # flips the order of the words instead
+
+@@ program | vowel counter | letter word string | Counts vowels
+text = input("Text: ").lower()
+vowels = sum(letter in "aeiou" for letter in text)
+
+print("Vowels:", vowels)
+
+@@ program | word counter | text sentence letter length | Counts words, letters and sentences
+text = input("Text: ")
+
+print("Words:", len(text.split()))
+print("Letters:", sum(letter.isalpha() for letter in text))
+print("Sentences:", sum(text.count(mark) for mark in ".!?"))
+
+@@ program | letter frequency counter | common character count each | Counts how often each letter shows up
+from collections import Counter
+
+text = input("Text: ").lower()
+counts = Counter(letter for letter in text if letter.isalpha())
+
+for letter, count in counts.most_common():
+    print(letter, "#" * count, count)
+
+@@ program | caesar cipher | secret code message encode decode decrypt shift | A secret code that shifts letters
+def shift(text, amount):
+    result = ""
+    for letter in text:
+        if letter.isalpha():
+            start = ord("A") if letter.isupper() else ord("a")
+            result += chr((ord(letter) - start + amount) % 26 + start)
+        else:
+            result += letter
+    return result
+
+amount = <<shift:3>>
+secret = shift(input("Message: "), amount)
+print("Secret:", secret)
+print("Back again:", shift(secret, -amount))
+
+@@ program | morse code translator | dots dashes signal | Turns text into morse code
+morse = dict(zip("abcdefghijklmnopqrstuvwxyz0123456789",
+    ".- -... -.-. -.. . ..-. --. .... .. .--- -.- .-.. -- -. --- .--. --.- .-. ... - ..- ...- .-- -..- -.-- --.. ----- .---- ..--- ...-- ....- ..... -.... --... ---.. ----.".split()))
+
+text = input("Text: ").lower()
+print(" ".join(morse.get(letter, "/") for letter in text))
+
+@@ program | pig latin translator | language funny word | Turns English into pig latin
+def pig_latin(word):
+    if word[0] in "aeiou":
+        return word + "way"
+    for place, letter in enumerate(word):
+        if letter in "aeiouy" and place > 0:
+            return word[place:] + word[:place] + "ay"
+    return word + "ay"
+
+print(" ".join(pig_latin(word) for word in input("Text: ").lower().split()))
+
+@@ program | binary converter | decimal hex bits number base 2 | Converts numbers to binary and hex
+number = <<number:42>>
+
+print("Binary:", bin(number)[2:])
+print("Hex:", hex(number)[2:])
+print("Back to normal:", int(bin(number), 2))
+
+@@ program | roman numeral converter | roman numerals number | Turns numbers into roman numerals
+def roman(number):
+    values = [(1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"), (90, "XC"),
+              (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")]
+    result = ""
+    for value, letters in values:
+        while number >= value:
+            result += letters
+            number -= value
+    return result
+
+print(roman(<<number:2026>>))
+
+@@ program | remove duplicates | unique list repeat same | Removes repeats from a list
+things = ["a", "b", "a", "c", "b"]
+
+unique = list(dict.fromkeys(things))   # keeps the order
+print(unique)
+
+@@ program | bubble sort | algorithm order list swap | Bubble sort, the easiest one to understand
+def bubble_sort(numbers):
+    numbers = numbers[:]
+    for end in range(len(numbers) - 1, 0, -1):
+        for i in range(end):
+            if numbers[i] > numbers[i + 1]:
+                numbers[i], numbers[i + 1] = numbers[i + 1], numbers[i]
+    return numbers
+
+print(bubble_sort([5, 2, 9, 1, 7]))
+
+@@ program | merge sort | algorithm fast order list divide | Merge sort, a fast one
+def merge_sort(numbers):
+    if len(numbers) < 2:
+        return numbers
+    middle = len(numbers) // 2
+    left, right = merge_sort(numbers[:middle]), merge_sort(numbers[middle:])
+    result = []
+    while left and right:
+        result.append(left.pop(0) if left[0] <= right[0] else right.pop(0))
+    return result + left + right
+
+print(merge_sort([5, 2, 9, 1, 7, 3]))
+
+@@ program | quick sort | quicksort algorithm fast order list pivot | Quick sort
+def quick_sort(numbers):
+    if len(numbers) < 2:
+        return numbers
+    pivot, *rest = numbers
+    small = [number for number in rest if number < pivot]
+    big = [number for number in rest if number >= pivot]
+    return quick_sort(small) + [pivot] + quick_sort(big)
+
+print(quick_sort([5, 2, 9, 1, 7, 3]))
+
+@@ program | binary search | algorithm find fast list half | Binary search
+def binary_search(numbers, target):
+    low, high = 0, len(numbers) - 1
+    while low <= high:
+        middle = (low + high) // 2
+        if numbers[middle] == target:
+            return middle
+        if numbers[middle] < target:
+            low = middle + 1
+        else:
+            high = middle - 1
+    return -1
+
+numbers = list(range(0, 100, 5))
+print("Found at position", binary_search(numbers, <<target:35>>))
+
+@@ program | stack | data structure push pop last in first out | A stack
+class Stack:
+    def __init__(self):
+        self.items = []
+
+    def push(self, item):
+        self.items.append(item)
+
+    def pop(self):
+        return self.items.pop() if self.items else None
+
+stack = Stack()
+stack.push("first")
+stack.push("second")
+print(stack.pop())   # the last one in comes out first
+
+@@ program | queue | data structure line first in first out waiting | A queue
+from collections import deque
+
+queue = deque()
+queue.append("Sam")
+queue.append("Alex")
+
+print(queue.popleft(), "goes first")
+print("Still waiting:", list(queue))
+
+@@ program | linked list | data structure node pointer | A linked list
+class Node:
+    def __init__(self, value):
+        self.value = value
+        self.next = None
+
+class LinkedList:
+    def __init__(self):
+        self.head = None
+
+    def add(self, value):
+        node = Node(value)
+        if not self.head:
+            self.head = node
+            return
+        spot = self.head
+        while spot.next:
+            spot = spot.next
+        spot.next = node
+
+    def show(self):
+        spot, values = self.head, []
+        while spot:
+            values.append(str(spot.value))
+            spot = spot.next
+        print(" -> ".join(values))
+
+numbers = LinkedList()
+for number in (1, 2, 3):
+    numbers.add(number)
+numbers.show()
+
+@@ program | binary tree | data structure node branch search | A binary search tree
+class Tree:
+    def __init__(self, value):
+        self.value, self.left, self.right = value, None, None
+
+    def add(self, value):
+        side = "left" if value < self.value else "right"
+        if getattr(self, side):
+            getattr(self, side).add(value)
+        else:
+            setattr(self, side, Tree(value))
+
+    def in_order(self):
+        left = self.left.in_order() if self.left else []
+        right = self.right.in_order() if self.right else []
+        return left + [self.value] + right
+
+tree = Tree(8)
+for number in (3, 10, 1, 6, 14):
+    tree.add(number)
+print(tree.in_order())
+
+@@ program | maze solver | pathfinding shortest path bfs breadth first search route graph | Finds the shortest path through a maze
+from collections import deque
+
+maze = [
+    "S.#.....",
+    ".##.###.",
+    "....#...",
+    ".####.#.",
+    "......#E",
+]
+
+def solve(maze):
+    start = (0, 0)
+    waiting, came_from = deque([start]), {start: None}
+    while waiting:
+        row, column = spot = waiting.popleft()
+        if maze[row][column] == "E":
+            path = []
+            while spot:
+                path.append(spot)
+                spot = came_from[spot]
+            return path[::-1]
+        for r, c in ((row + 1, column), (row - 1, column), (row, column + 1), (row, column - 1)):
+            if 0 <= r < len(maze) and 0 <= c < len(maze[0]) and maze[r][c] != "#" and (r, c) not in came_from:
+                came_from[(r, c)] = (row, column)
+                waiting.append((r, c))
+    return []
+
+path = solve(maze)
+for r, line in enumerate(maze):
+    print("".join("*" if (r, c) in path and spot == "." else spot for c, spot in enumerate(line)))
+print(len(path) - 1, "steps")
+
+@@ program | sudoku solver | puzzle backtracking grid | Solves a sudoku
+puzzle = [
+    "530070000", "600195000", "098000060",
+    "800060003", "400803001", "700020006",
+    "060000280", "000419005", "000080079",
+]
+grid = [[int(number) for number in row] for row in puzzle]
+
+def fits(row, column, number):
+    box_row, box_column = row // 3 * 3, column // 3 * 3
+    return (number not in grid[row]
+            and all(grid[r][column] != number for r in range(9))
+            and all(grid[box_row + r][box_column + c] != number for r in range(3) for c in range(3)))
+
+def solve():
+    for row in range(9):
+        for column in range(9):
+            if grid[row][column] == 0:
+                for number in range(1, 10):
+                    if fits(row, column, number):
+                        grid[row][column] = number
+                        if solve():
+                            return True
+                        grid[row][column] = 0
+                return False
+    return True
+
+solve()
+for row in grid:
+    print(*row)
+
+@@ program | game of life | conway cells simulation grid | Conway's Game of Life
+import time
+
+alive = {(1, 2), (2, 3), (3, 1), (3, 2), (3, 3)}   # a glider
+
+for step in range(<<steps:8>>):
+    for row in range(10):
+        print("".join("#" if (row, column) in alive else "." for column in range(20)))
+    print()
+    counts = {}
+    for row, column in alive:
+        for r in (row - 1, row, row + 1):
+            for c in (column - 1, column, column + 1):
+                if (r, c) != (row, column):
+                    counts[(r, c)] = counts.get((r, c), 0) + 1
+    alive = {spot for spot, count in counts.items() if count == 3 or count == 2 and spot in alive}
+    time.sleep(0.4)
+
+@@ program | matrix multiplication | grid math linear algebra rows columns | Multiplies two matrices
+def multiply(a, b):
+    return [[sum(x * y for x, y in zip(row, column)) for column in zip(*b)] for row in a]
+
+for row in multiply([[1, 2], [3, 4]], [[5, 6], [7, 8]]):
+    print(row)
+
+@@ program | star triangle | pattern shape print pyramid half rows high tall | A triangle of stars
+height = <<height:5>>
+
+for row in range(1, height + 1):
+    print("*" * row)
+
+@@ program | star pyramid | pattern shape print centered christmas tree rows high tall | A pyramid of stars
+height = <<height:6>>
+
+for row in range(1, height + 1):
+    print(" " * (height - row) + "*" * (row * 2 - 1))
+
+@@ program | star diamond | pattern shape print | A diamond of stars
+size = <<size:5>>
+
+for row in list(range(1, size + 1)) + list(range(size - 1, 0, -1)):
+    print(" " * (size - row) + "*" * (row * 2 - 1))
+
+@@ program | square of stars | pattern shape box print hollow | A square
+size = <<size:6>>
+
+for row in range(size):
+    if row in (0, size - 1):
+        print("* " * size)
+    else:
+        print("* " + "  " * (size - 2) + "*")
+
+@@ program | loading animation | progress bar percent spinner | A progress bar
+import time
+
+steps = 20
+for step in range(steps + 1):
+    print(f"[{'#' * step}{'.' * (steps - step)}] {step * 100 // steps}%")
+    time.sleep(0.1)
+print("Done!")
+
+@@ program | typewriter effect | slow print text letter animation | Prints one letter at a time
+import time
+
+def slow_print(text, delay=0.03):
+    for letter in text:
+        print(letter, end="", flush=True)
+        time.sleep(delay)
+    print()
+
+slow_print("<<text:Hello, I am Jarvis.>>")
+
+@@ program | bank account | class money deposit withdraw balance atm | A bank account class
+class BankAccount:
+    def __init__(self, owner, balance=0):
+        self.owner = owner
+        self.balance = balance
+
+    def deposit(self, amount):
+        self.balance += amount
+
+    def withdraw(self, amount):
+        if amount > self.balance:
+            print("Not enough money.")
+        else:
+            self.balance -= amount
+
+account = BankAccount("<<owner:Sam>>", <<balance:100>>)
+account.deposit(50)
+account.withdraw(30)
+print(account.owner, "has", account.balance)
+
+@@ program | shopping cart | store price total buy receipt items list | A shopping cart with a receipt
+prices = {"apple": 0.50, "bread": 2.25, "milk": 3.00, "pizza": 8.99}
+cart = {}
+
+while True:
+    item = input(f"Add what? ({', '.join(prices)}, or done) ").lower().strip()
+    if item == "done":
+        break
+    if item in prices:
+        cart[item] = cart.get(item, 0) + 1
+    else:
+        print("We don't sell that.")
+
+total = 0
+for item, count in cart.items():
+    cost = prices[item] * count
+    total += cost
+    print(f"{count} x {item:<8} ${cost:.2f}")
+print(f"Total: ${total:.2f}")
+
+@@ program | contact book | phone number address people dictionary save search | A contact book
+contacts = {}
+
+while True:
+    choice = input("add, find, list or quit? ").lower().strip()
+    if choice == "add":
+        contacts[input("Name: ").strip().lower()] = input("Number: ")
+    elif choice == "find":
+        print(contacts.get(input("Name: ").strip().lower(), "Not found."))
+    elif choice == "list":
+        for name, number in sorted(contacts.items()):
+            print(name.title(), number)
+    elif choice == "quit":
+        break
+
+@@ program | random name picker | choose student winner raffle list person | Picks a random name
+import random
+
+names = input("Names, separated by commas: ").split(",")
+print("And it's... ", random.choice(names).strip() + "!")
+
+@@ program | team picker | split group random players sides soccer | Splits people into teams
+import random
+
+names = [name.strip() for name in input("Names, separated by commas: ").split(",")]
+teams = <<teams:2>>
+random.shuffle(names)
+
+for number in range(teams):
+    print(f"Team {number + 1}:", ", ".join(names[number::teams]))
+
+@@ program | flashcards | study learn quiz vocabulary school | Flashcards that repeat what you miss
+import random
+
+cards = {"hola": "hello", "gracias": "thank you", "perro": "dog", "agua": "water"}
+left = list(cards)
+
+while left:
+    word = random.choice(left)
+    if input(f"{word} = ").lower().strip() == cards[word]:
+        print("Right!")
+        left.remove(word)
+    else:
+        print("It's", cards[word], "- you'll see it again")
+
+print("You know them all!")
+
+@@ program | save to a file | write read text open txt file | Writes a file and reads it back
+with open("notes.txt", "w") as file:
+    file.write("first line\n")
+    file.write("second line\n")
+
+with open("notes.txt") as file:
+    for line in file:
+        print(line.strip())
+
+@@ program | save data as json | file dictionary load store settings | Saves a dictionary to a JSON file
+import json
+
+player = {"name": "<<name:Sam>>", "level": 3, "items": ["map", "torch"]}
+
+with open("save.json", "w") as file:
+    json.dump(player, file, indent=2)
+
+with open("save.json") as file:
+    loaded = json.load(file)
+print(loaded["name"], "is on level", loaded["level"])
+
+@@ program | read a csv file | spreadsheet table data excel rows | Writes and reads a CSV file
+import csv
+
+rows = [["name", "goals"], ["Sam", 5], ["Alex", 8]]
+with open("players.csv", "w", newline="") as file:
+    csv.writer(file).writerows(rows)
+
+with open("players.csv", newline="") as file:
+    for player in csv.DictReader(file):
+        print(player["name"], "scored", player["goals"])
+
+@@ program | simple website | page web html browser site | Makes a web page as a file (open it in a browser to see it)
+name = "<<name:My Website>>"
+
+page = f"""<!DOCTYPE html>
+<html>
+<head>
+  <title>{name}</title>
+  <style>
+    body {{ background: black; color: lime; font-family: "Times New Roman"; }}
+  </style>
+</head>
+<body>
+  <h1>{name}</h1>
+  <button onclick="alert('Hello!')">Click me</button>
+</body>
+</html>"""
+
+with open("index.html", "w") as file:
+    file.write(page)
+print(page)
+
+@@ program | slot machine | luck spin emoji fruit | A slot machine with pretend coins
+import random
+
+coins = <<coins:10>>
+symbols = ["cherry", "lemon", "star", "seven"]
+
+while coins > 0:
+    if input(f"{coins} pretend coins. Press enter to spin, or q to quit: ") == "q":
+        break
+    coins -= 1
+    spin = [random.choice(symbols) for i in range(3)]
+    print(" | ".join(spin))
+    if len(set(spin)) == 1:
+        coins += 10
+        print("Jackpot!")
+    elif len(set(spin)) == 2:
+        coins += 1
+        print("Two the same, you get your coin back.")
+print("You finished with", coins)
+
+@@ program | number to words | spell english integer | Spells out numbers up to 999
+ones = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+tens = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+
+def spell(number):
+    if number < 20:
+        return ones[number]
+    if number < 100:
+        return tens[number // 10] + ("-" + ones[number % 10] if number % 10 else "")
+    rest = " and " + spell(number % 100) if number % 100 else ""
+    return ones[number // 100] + " hundred" + rest
+
+print(spell(<<number:342>>))
+
+@@ program | hello world | first start beginner greeting | The classic first program
+print("Hello, world!")
+
+@@ program | greeting | ask hello welcome person user | Asks your name and says hi
+name = input("What's your name? ")
+print(f"Nice to meet you, {name}!")
+
+@@ program | tower of hanoi | puzzle recursion disks pegs | Solves the Tower of Hanoi
+def hanoi(disks, start, spare, end):
+    if disks == 0:
+        return 0
+    moves = hanoi(disks - 1, start, end, spare)
+    print(f"Move disk {disks} from {start} to {end}")
+    return moves + 1 + hanoi(disks - 1, spare, start, end)
+
+print(hanoi(<<disks:3>>, "A", "B", "C"), "moves")
+
+@@ program | neural network | ai machine learning brain train neuron | A tiny neural network that learns XOR
+import math
+import random
+
+random.seed(1)
+def squash(x):
+    return 1 / (1 + math.exp(-x))
+
+examples = [((0, 0), 0), ((0, 1), 1), ((1, 0), 1), ((1, 1), 0)]
+hidden = [[random.uniform(-1, 1) for i in range(3)] for j in range(4)]
+output = [random.uniform(-1, 1) for i in range(5)]
+
+def think(inputs):
+    middle = [squash(w[0] * inputs[0] + w[1] * inputs[1] + w[2]) for w in hidden]
+    return middle, squash(sum(w * m for w, m in zip(output, middle)) + output[4])
+
+for round_number in range(6000):
+    inputs, target = random.choice(examples)
+    middle, guess = think(inputs)
+    error = (target - guess) * guess * (1 - guess)
+    for j in range(4):
+        back = error * output[j] * middle[j] * (1 - middle[j])
+        output[j] += error * middle[j] * 0.8
+        hidden[j][0] += back * inputs[0] * 0.8
+        hidden[j][1] += back * inputs[1] * 0.8
+        hidden[j][2] += back * 0.8
+    output[4] += error * 0.8
+
+for inputs, target in examples:
+    print(inputs, "should be", target, "- it says", round(think(inputs)[1], 2))
+
+@@ lesson | print | print, printing, show text, display text, output text
+print() shows things on the screen. Put text in quotes. An f in front of the quotes lets you drop values inside with { }.
+---
+name = "Sam"
+print("Hello")
+print(f"Hello {name}, 2 + 3 is {2 + 3}")
+print("no new line", end=" ")
+print("a", "b", "c", sep="-")
+
+@@ lesson | variables | variable, store a value, save a value, assign
+A variable is a name for a value, so you can use it later. One = sign saves something. You can change it any time.
+---
+score = 10
+score = score + 5
+name = "Sam"
+print(name, "has", score)
+
+@@ lesson | data types | data type, types, type of variable, integer, float
+Every value has a type. Text is str, whole numbers are int, decimals are float, and True or False is bool. type() tells you which one it is.
+---
+for value in ("hi", 5, 2.5, True, [1, 2], None):
+    print(value, type(value).__name__)
+print(int("7") + 1)
+print(str(7) + "1")
+
+@@ lesson | input | input, ask the user, get input, user input
+input() waits for you to type something. It always gives back text, so use int() if you need a number.
+---
+name = input("Name: ")
+age = int(input("Age: "))
+print(f"{name} will be {age + 1} next year")
+
+@@ lesson | strings | string, text, f string, fstring, formatting
+A string is text inside quotes. You can join, cut, search and change it. Counting starts at 0.
+---
+text = "Hello World"
+print(text.upper(), text.lower())
+print(text[0], text[-1], text[0:5])
+print(text.replace("World", "Jarvis"))
+print(text.split(), len(text))
+print("World" in text)
+
+@@ lesson | if statements | if statement, if else, elif, condition, conditional, else, if
+if runs code only when something is true. elif checks another thing, and else catches everything left. Use == to compare, since one = saves a value.
+---
+age = 15
+if age >= 18:
+    print("adult")
+elif age >= 13:
+    print("teenager")
+else:
+    print("kid")
+
+@@ lesson | comparisons and logic | and or not, comparison, compare, boolean, bool, operator, logic
+Compare with == != < > <= >=. Join checks with and, or and not. The answer is always True or False.
+---
+goals = 3
+team = "PSG"
+print(goals > 2 and team == "PSG")
+print(goals == 0 or team == "PSG")
+print(not goals > 2)
+
+@@ lesson | for loops | for loop, loop, repeat, iterate, range, loop through
+A for loop repeats code once for each thing. range(5) gives 0, 1, 2, 3, 4. The indented part is what repeats.
+---
+for number in range(5):
+    print("round", number)
+
+for name in ["Sam", "Alex"]:
+    print("hi", name)
+
+for place, letter in enumerate("abc", 1):
+    print(place, letter)
+
+@@ lesson | while loops | while loop, while, loop until, infinite loop, repeat until
+A while loop keeps going as long as something is true. Make sure something changes, or it never stops.
+---
+energy = 3
+while energy > 0:
+    print("energy:", energy)
+    energy -= 1
+print("tired now")
+
+@@ lesson | break and continue | break, continue, stop a loop, exit a loop, skip
+break leaves the loop right away. continue skips to the next time around.
+---
+for number in range(1, 10):
+    if number == 3:
+        continue
+    if number == 6:
+        break
+    print(number)
+
+@@ lesson | functions | function, def, define a function, parameter, argument, make a function
+A function is code with a name that you can use again and again. The things in the brackets are what you give it.
+---
+def greet(name, loud=False):
+    message = f"Hi {name}"
+    return message.upper() if loud else message
+
+print(greet("Sam"))
+print(greet("Alex", loud=True))
+
+@@ lesson | return | return, return vs print, give back
+return hands a value back so the rest of your code can use it. print only shows it on the screen, so you can't do anything with it after.
+---
+def add(a, b):
+    return a + b
+
+total = add(2, 3) * 10
+print(total)
+
+@@ lesson | lists | list, array, append, add to a list, index
+A list holds many things in order. Counting starts at 0, and -1 means the last one.
+---
+players = ["Messi", "Neymar"]
+players.append("Mbappe")
+players.insert(0, "Pele")
+print(players[0], players[-1], len(players))
+players.remove("Neymar")
+print(sorted(players))
+print(players[0:2])
+
+@@ lesson | dictionaries | dictionary, key value, keys and values, hash map, hashmap
+A dictionary stores things by name, like a real dictionary. You look up a key and get its value.
+---
+goals = {"Messi": 10, "Neymar": 7}
+goals["Mbappe"] = 12
+print(goals["Messi"])
+print(goals.get("Pele", 0))
+for player, count in goals.items():
+    print(player, count)
+
+@@ lesson | tuples | tuple, unpacking
+A tuple is like a list you can't change. It's good for things that belong together, and you can unpack it into variables.
+---
+point = (3, 5)
+x, y = point
+print(x, y)
+x, y = y, x
+print(x, y)
+
+@@ lesson | sets | set, unique values, union, intersection
+A set holds things with no repeats and no order. It's great for removing doubles and comparing groups.
+---
+a = {1, 2, 3, 3}
+b = {3, 4}
+print(a)
+print(a | b, a & b, a - b)
+print(2 in a)
+
+@@ lesson | slicing | slicing, slice, substring, part of a list, part of a string
+Slicing takes a piece: [start:stop:step]. The stop spot isn't included.
+---
+letters = "abcdefg"
+print(letters[1:4])
+print(letters[:3], letters[3:])
+print(letters[::2])
+print(letters[::-1])
+
+@@ lesson | list comprehensions | list comprehension, comprehension, one line loop
+A list comprehension builds a list in one line: what you want, for each thing, and maybe an if.
+---
+squares = [n ** 2 for n in range(1, 6)]
+evens = [n for n in range(10) if n % 2 == 0]
+print(squares, evens)
+print({word: len(word) for word in ["hi", "hello"]})
+
+@@ lesson | classes | class, object, oop, object oriented, init, self, instance
+A class is a blueprint for things that have data and can do stuff. __init__ sets a new one up, and self means "this one".
+---
+class Player:
+    def __init__(self, name):
+        self.name = name
+        self.goals = 0
+
+    def score(self):
+        self.goals += 1
+        print(f"{self.name} has {self.goals}")
+
+messi = Player("Messi")
+messi.score()
+messi.score()
+
+@@ lesson | inheritance | inheritance, inherit, subclass, parent class, super
+A class can build on another one. It gets everything the parent has, and can add or change things.
+---
+class Animal:
+    def __init__(self, name):
+        self.name = name
+
+    def speak(self):
+        return "..."
+
+class Dog(Animal):
+    def speak(self):
+        return f"{self.name} says woof"
+
+print(Dog("Max").speak())
+
+@@ lesson | modules and imports | import, module, imports, use a library, from import
+import brings in extra tools. Python comes with lots of them, like random, math, time and json.
+---
+import random
+from math import pi, sqrt
+
+print(random.randint(1, 6))
+print(round(pi, 3), sqrt(49))
+
+@@ lesson | random | random number, random, randint, random choice, shuffle
+The random module picks numbers and things for you. randint includes both ends.
+---
+import random
+
+names = ["Sam", "Alex", "Max"]
+print(random.randint(1, 10))
+print(random.choice(names))
+print(random.sample(names, 2))
+random.shuffle(names)
+print(names)
+
+@@ lesson | errors and try | try except, exception, catch an error, handle error, try, except
+try runs code that might fail, and except says what to do if it does, so your program doesn't crash.
+---
+for text in ["5", "hello"]:
+    try:
+        print(10 / int(text))
+    except ValueError:
+        print(text, "isn't a number")
+    finally:
+        print("next")
+
+@@ lesson | files | file, read a file, write a file, open a file
+open() reads or writes a file. "w" writes, "a" adds to the end, and nothing means read. with closes it for you.
+---
+with open("test.txt", "w") as file:
+    file.write("hello\nworld")
+with open("test.txt") as file:
+    print(file.read())
+
+@@ lesson | lambda | lambda, anonymous function
+A lambda is a tiny function with no name. People use them for sorting.
+---
+double = lambda n: n * 2
+print(double(5))
+players = [("Sam", 3), ("Alex", 9)]
+print(sorted(players, key=lambda player: player[1], reverse=True))
+
+@@ lesson | recursion | recursion, recursive, function calls itself, base case
+Recursion is when a function calls itself with a smaller problem. It needs a stopping point, called the base case.
+---
+def countdown(number):
+    if number == 0:
+        print("liftoff")
+        return
+    print(number)
+    countdown(number - 1)
+
+countdown(3)
+
+@@ lesson | scope | scope, global, local variable, global variable
+Variables made inside a function only live there. global lets a function change one from outside, but returning a value is usually nicer.
+---
+score = 0
+
+def add_point():
+    global score
+    score += 1
+
+add_point()
+add_point()
+print(score)
+
+@@ lesson | map and filter | map, filter, zip, map filter
+map changes every item, filter keeps some, and zip pairs lists up. Comprehensions often do the same thing more clearly.
+---
+numbers = [1, 2, 3, 4]
+print(list(map(lambda n: n * 10, numbers)))
+print(list(filter(lambda n: n > 2, numbers)))
+print(list(zip(numbers, "abcd")))
+
+@@ lesson | generators | generator, yield, iterator
+A generator makes values one at a time with yield, so it can go on forever without using up memory.
+---
+def evens():
+    number = 0
+    while True:
+        yield number
+        number += 2
+
+maker = evens()
+print(next(maker), next(maker), next(maker))
+
+@@ lesson | decorators | decorator, wrapper, @ sign
+A decorator wraps a function to add something to it. You put it on the line above with @.
+---
+def loud(function):
+    def wrapper(*args):
+        return function(*args).upper() + "!"
+    return wrapper
+
+@loud
+def greet(name):
+    return f"hi {name}"
+
+print(greet("sam"))
+
+@@ lesson | args and kwargs | args, kwargs, *args, **kwargs, any number of arguments
+*args catches any number of extra values as a tuple. **kwargs catches named ones as a dictionary.
+---
+def show(*args, **kwargs):
+    print(args, kwargs)
+
+show(1, 2, 3, team="PSG")
+
+@@ lesson | sorting | sort, sorted, sort a list, order a list
+sorted() gives you a new sorted list, and .sort() changes the list itself. key decides what to sort by.
+---
+words = ["pear", "fig", "banana"]
+print(sorted(words))
+print(sorted(words, key=len))
+print(sorted([3, 1, 2], reverse=True))
+
+@@ lesson | dates and time | datetime, date, time, sleep, wait, current time, delay
+time.sleep() waits, and datetime tells you the date and time and can do math with them.
+---
+import time
+from datetime import datetime, timedelta
+
+now = datetime.now()
+print(now.strftime("%A %B %d, %I:%M %p"))
+print("in a week:", (now + timedelta(days=7)).date())
+time.sleep(1)
+print("one second later")
+
+@@ lesson | json | json, load json, save json
+JSON is a text format for data that almost every website and app uses. It looks a lot like Python dictionaries.
+---
+import json
+
+text = json.dumps({"name": "Sam", "goals": [1, 2]})
+print(text)
+print(json.loads(text)["goals"])
+
+@@ lesson | regular expressions | regex, regular expression, pattern matching, re module
+Regular expressions find patterns in text. \d is a digit, \w is a letter or number, + means one or more.
+---
+import re
+
+text = "Call 555-1234 or 555-9876"
+print(re.findall(r"\d{3}-\d{4}", text))
+print(re.sub(r"\d", "#", text))
+
+@@ lesson | comments | comment, comments, hashtag, docstring
+Anything after a # is a note for people, and Python skips it. Explain why you did something, since the code already shows what.
+---
+# Goalies start with one point, to be fair
+score = 1
+print(score)
+
+@@ lesson | math | math, exponent, power, remainder, modulo, square root, round, divide, percent sign
++ - * / work like you'd expect. // rounds down, % gives the remainder, and ** is power.
+---
+print(7 / 2, 7 // 2, 7 % 2, 2 ** 10)
+print(round(3.14159, 2), abs(-5))
+import math
+print(math.sqrt(81), math.ceil(2.1), math.floor(2.9))
+
+@@ lesson | match case | match case, switch, switch case
+match compares a value to a list of options. _ means anything else. It needs Python 3.10 or newer.
+---
+command = "jump"
+match command:
+    case "run" | "walk":
+        print("moving")
+    case "jump":
+        print("up you go")
+    case _:
+        print("what?")
+
+@@ lesson | none | none, null, nothing
+None means "no value". A function that doesn't return anything gives you None. Check for it with "is None".
+---
+result = None
+if result is None:
+    print("nothing yet")
+
+@@ lesson | indentation | indentation, indent, spaces, tabs
+Python uses spaces to know what belongs together. Use 4 spaces under anything that ends with a colon, and keep lines in the same block lined up.
+---
+for number in range(2):
+    print("inside the loop")
+    if number == 1:
+        print("inside the if")
+print("outside")
+
+@@ lesson | debugging | debug, debugging, find a bug, fix a bug
+Read the last line of the error first, then look at the line number. Print your variables to see what they really are, and change one thing at a time.
+---
+def average(numbers):
+    print("numbers is", numbers)
+    return sum(numbers) / len(numbers)
+
+print(average([2, 4, 6]))
+
+@@ lesson | big o | big o, time complexity, efficiency, algorithm speed
+Big O says how much slower code gets as the data grows. O(1) stays the same, O(n) grows with the size, and O(n²) gets slow fast.
+---
+def has_double_slow(items):      # O(n²)
+    return any(a == b for i, a in enumerate(items) for b in items[i + 1:])
+
+def has_double_fast(items):      # O(n)
+    return len(set(items)) < len(items)
+
+print(has_double_slow([1, 2, 1]), has_double_fast([1, 2, 1]))
+
+@@ lesson | testing | test, unit test, assert, testing code
+assert checks that something is true and stops with an error if it isn't. Small tests tell you when you break something.
+---
+def double(n):
+    return n * 2
+
+assert double(2) == 4
+assert double(-1) == -2
+print("all good")
+
+@@ lesson | learn to code | learn to code, learn python, start coding, become a programmer, get better at coding, where do i start
+Start with print, variables, if and loops. Then build something small you actually want, like a guessing game, and change it. Say "challenge" when you want practice.
+---
+name = input("What's your name? ")
+for letter in name:
+    print(letter)
+
+@@ errors
+SyntaxError: Missing parentheses in call to 'print' => print needs brackets in Python 3, like print("hi").
+SyntaxError: expected ':' => A line that starts a block, like if, for, while or def, has to end with a colon.
+SyntaxError: '(.)' was never closed => You opened a $1 but never closed it.
+SyntaxError: unmatched '(.)' => There's an extra $1 with nothing that opened it.
+SyntaxError: unterminated .*string => A piece of text is missing its closing quote.
+SyntaxError: .*Maybe you meant '==' => One = saves a value. To compare two things, use ==.
+SyntaxError: .*forgot a comma => Things in a list or in brackets need commas between them.
+SyntaxError: cannot assign to => The thing on the left of = has to be a name, like score = 5.
+SyntaxError: 'return' outside function => return only works inside a function, so check the spaces in front of it.
+SyntaxError: 'break' outside loop => break only works inside a loop, so check the spaces in front of it.
+SyntaxError: invalid character => There's a letter or symbol Python can't read, probably from copying and pasting.
+SyntaxError: f-string => Something is off inside the { } of your f-string.
+SyntaxError => Python couldn't read this line. Look for a missing bracket, quote, colon or comma, on this line or the one above.
+IndentationError: expected an indented block => The line after a colon needs 4 spaces in front of it.
+IndentationError: unexpected indent => This line has extra spaces in front of it.
+IndentationError: unindent => The spaces on this line don't match the lines above it.
+IndentationError|TabError => The spaces in front of your lines don't match up.
+NameError: name '(\w+)' is not defined => Python doesn't know what $1 is. Check the spelling, make it before you use it, or put quotes around it if it's text.
+UnboundLocalError => A function is trying to use a variable before giving it a value. Pass it in, or add "global" to change the outside one.
+TypeError: can only concatenate str => You can't add text and a number together. Use str() on the number, or an f-string.
+TypeError: unsupported operand type\(s\) for (\S+): '(\w+)' and '(\w+)' => You can't use $1 between $2 and $3. One of them needs to be changed first, with int(), float() or str().
+TypeError: '(.+)' not supported between instances of '(\w+)' and '(\w+)' => You can't compare $2 with $3. If it came from input(), wrap it in int().
+TypeError: '(\w+)' object is not callable => You put brackets after something that isn't a function. You may have used a function's name, like list or max, as a variable.
+TypeError: '(\w+)' object is not subscriptable => You can't use [ ] on $1. Check that it's really a list, text or a dictionary.
+TypeError: '(\w+)' object is not iterable => You can't loop over $1. To count, use range().
+TypeError: (\w+)\(\) missing \d+ required positional argument.*: (.+) => You called $1 without giving it everything it needs. It's missing $2.
+TypeError: (\w+)\(\) takes => You gave $1 too many or too few things. If it's inside a class, check that you wrote self first.
+TypeError: '(\w+)' object does not support item assignment => You can't change part of $1. Make a new one instead.
+TypeError: 'NoneType'|AttributeError: 'NoneType' => Something is None, which means nothing. A function probably forgot to return, or a search found nothing.
+TypeError => You used the wrong type of thing there, like text where it needed a number.
+ValueError: invalid literal for int\(\) with base 10: (.+) => int() can't turn $1 into a whole number. Check what was typed first, or use try and except.
+ValueError: could not convert string to float => That text isn't a number, so float() can't use it.
+ValueError: not enough values to unpack => There are more names on the left than values on the right.
+ValueError: too many values to unpack => There are more values on the right than names on the left.
+ValueError: .*not in list => That thing isn't in the list. Check with "in" first.
+ValueError: math domain error => You asked for impossible math, like the square root of a negative number.
+ValueError => The type is right, but the value doesn't work there.
+IndexError: pop from empty list => The list is already empty, so there's nothing to take out.
+IndexError => You asked for a spot that isn't there. Counting starts at 0, so a list of 3 things ends at spot 2.
+KeyError: (.+) => The dictionary has no key called $1. Check the spelling, or use .get() so it doesn't crash.
+AttributeError: '(\w+)' object has no attribute '(\w+)' => A $1 doesn't have anything called $2. Check the spelling, or check that it's the type you think it is.
+AttributeError: module '(\w+)' has no attribute '(\w+)' => The $1 module has nothing called $2. Check the spelling, and make sure your own file isn't named $1.py.
+AttributeError => That thing doesn't have what you asked for after the dot.
+ZeroDivisionError => You divided by zero, which math doesn't allow. Check that the bottom number isn't 0 first.
+ModuleNotFoundError: No module named '(turtle|tkinter|pygame|_tkinter)' => $1 needs a real window, so it can't run in here. The code can still work on your computer.
+ModuleNotFoundError: No module named '(\w+)' => Python can't find $1. Check the spelling. If it's not built in, install it on your computer with: pip install $1
+ImportError => Python found the module, but not the thing you wanted from it.
+FileNotFoundError => That file isn't there. Check the name and the folder.
+PermissionError => You're not allowed to open that file.
+RecursionError => A function kept calling itself and never stopped. It needs a base case that ends it.
+OverflowError => The number got too big to handle.
+MemoryError => The program ran out of memory. Something got way too big.
+EOFError => The program asked for input, but there wasn't any left.
+KeyboardInterrupt => The program was stopped from the keyboard.
+StopIteration => The generator has nothing left to give.
+AssertionError => An assert check was false, so something isn't what the code expected.
+UnicodeDecodeError => The file has letters Python read the wrong way. Try open(name, encoding="utf-8").
+ReferenceError => That's a JavaScript error. It means a name was used before it was made, like Python's NameError.
+NullPointerException => That's a Java error. Something is null, and the code tried to use it anyway.
+Segmentation fault => That's from a language like C. The program touched memory it wasn't allowed to.
+
+@@ challenge | Double it | double | Take a number and return it times two.
+double(4) == 8
+double(0) == 0
+double(-3) == -6
+---
+return gives a value back, and * is times.
+---
+def double(number):
+    return number * 2
+
+@@ challenge | Even or odd | is_even | Return True if a number is even, and False if it isn't.
+is_even(4) == True
+is_even(7) == False
+is_even(0) == True
+---
+number % 2 is 0 for even numbers.
+---
+def is_even(number):
+    return number % 2 == 0
+
+@@ challenge | Biggest of three | biggest | Return the biggest of three numbers.
+biggest(1, 5, 3) == 5
+biggest(9, 2, 9) == 9
+biggest(-1, -5, -3) == -1
+---
+You could use if and elif, or there's a built in function that starts with m.
+---
+def biggest(a, b, c):
+    return max(a, b, c)
+
+@@ challenge | Say hi | greet | Take a name and return a greeting like "Hi Sam!"
+greet("Sam") == "Hi Sam!"
+greet("Alex") == "Hi Alex!"
+---
+Use an f-string: f"Hi {name}!"
+---
+def greet(name):
+    return f"Hi {name}!"
+
+@@ challenge | Add them up | total | Return the sum of a list of numbers.
+total([1, 2, 3]) == 6
+total([]) == 0
+total([10, -4]) == 6
+---
+Start at 0 and add each number in a loop.
+---
+def total(numbers):
+    result = 0
+    for number in numbers:
+        result += number
+    return result
+
+@@ challenge | Backwards | backwards | Return a word backwards.
+backwards("python") == "nohtyp"
+backwards("a") == "a"
+backwards("") == ""
+---
+Slicing with [::-1] goes through text in reverse.
+---
+def backwards(word):
+    return word[::-1]
+
+@@ challenge | Count the vowels | count_vowels | Return how many vowels are in a word.
+count_vowels("hello") == 2
+count_vowels("rhythm") == 0
+count_vowels("AEIOU") == 5
+---
+Loop over the letters and check if each one is in "aeiou". Don't forget capitals.
+---
+def count_vowels(word):
+    return sum(letter in "aeiou" for letter in word.lower())
+
+@@ challenge | FizzBuzz | fizzbuzz | Return "Fizz" if a number divides by 3, "Buzz" if it divides by 5, "FizzBuzz" for both, or just the number.
+fizzbuzz(9) == "Fizz"
+fizzbuzz(10) == "Buzz"
+fizzbuzz(15) == "FizzBuzz"
+fizzbuzz(7) == 7
+---
+Check for both first, before you check for 3 or 5 alone.
+---
+def fizzbuzz(number):
+    if number % 15 == 0:
+        return "FizzBuzz"
+    if number % 3 == 0:
+        return "Fizz"
+    if number % 5 == 0:
+        return "Buzz"
+    return number
+
+@@ challenge | Palindrome | is_palindrome | Return True if a word is the same backwards.
+is_palindrome("racecar") == True
+is_palindrome("soccer") == False
+is_palindrome("Level") == True
+---
+Make it lowercase, then compare it to itself reversed.
+---
+def is_palindrome(word):
+    word = word.lower()
+    return word == word[::-1]
+
+@@ challenge | Longest word | longest | Return the longest word in a sentence.
+longest("i really like pizza") == "really"
+longest("one") == "one"
+longest("a bb ccc") == "ccc"
+---
+split() turns a sentence into a list, and max() can take key=len.
+---
+def longest(sentence):
+    return max(sentence.split(), key=len)
+
+@@ challenge | Match points | points | Take your goals and their goals. Return 3 for a win, 1 for a draw and 0 for a loss.
+points(3, 1) == 3
+points(2, 2) == 1
+points(0, 4) == 0
+---
+Three cases means if, elif and else.
+---
+def points(goals_for, goals_against):
+    if goals_for > goals_against:
+        return 3
+    if goals_for == goals_against:
+        return 1
+    return 0
+
+@@ challenge | No repeats | unique | Return a list without repeats, in the same order.
+unique([1, 2, 1, 3, 2]) == [1, 2, 3]
+unique([]) == []
+unique(["a", "a"]) == ["a"]
+---
+Make an empty list and only add things that aren't in it yet.
+---
+def unique(items):
+    result = []
+    for item in items:
+        if item not in result:
+            result.append(item)
+    return result
+
+@@ challenge | Prime time | is_prime | Return True if a number is prime.
+is_prime(7) == True
+is_prime(9) == False
+is_prime(1) == False
+is_prime(2) == True
+---
+Try dividing by everything from 2 up. If something fits evenly, it's not prime.
+---
+def is_prime(number):
+    if number < 2:
+        return False
+    for divisor in range(2, int(number ** 0.5) + 1):
+        if number % divisor == 0:
+            return False
+    return True
+
+@@ challenge | Count words | word_counts | Return a dictionary with how many times each word is in a sentence.
+word_counts("hi hi bye") == {"hi": 2, "bye": 1}
+word_counts("") == {}
+---
+You made this for Jarvis already! counts[word] = counts.get(word, 0) + 1
+---
+def word_counts(sentence):
+    counts = {}
+    for word in sentence.split():
+        counts[word] = counts.get(word, 0) + 1
+    return counts
+
+@@ challenge | Fibonacci | fibonacci | Return the first n Fibonacci numbers. Each one is the two before it added together, starting with 0 and 1.
+fibonacci(6) == [0, 1, 1, 2, 3, 5]
+fibonacci(1) == [0]
+fibonacci(2) == [0, 1]
+---
+Keep adding numbers[-1] + numbers[-2] to the list, then cut it to size.
+---
+def fibonacci(n):
+    numbers = [0, 1]
+    while len(numbers) < n:
+        numbers.append(numbers[-1] + numbers[-2])
+    return numbers[:n]
+
+@@ challenge | Second biggest | second_biggest | Return the second biggest different number in a list.
+second_biggest([5, 1, 9, 7]) == 7
+second_biggest([4, 4, 2]) == 2
+---
+A set removes the repeats, and then you can sort it.
+---
+def second_biggest(numbers):
+    return sorted(set(numbers))[-2]
+
+@@ challenge | Shift cipher | shift | Move every lowercase letter forward by n, and wrap from z back to a. Leave everything else alone.
+shift("abc", 1) == "bcd"
+shift("xyz", 3) == "abc"
+shift("hi there", 2) == "jk vjgtg"
+---
+ord() turns a letter into a number and chr() turns it back. % 26 does the wrapping.
+---
+def shift(text, n):
+    result = ""
+    for letter in text:
+        if "a" <= letter <= "z":
+            result += chr((ord(letter) - 97 + n) % 26 + 97)
+        else:
+            result += letter
+    return result
+
+@@ challenge | Balanced brackets | balanced | Return True if every ( has a matching ) in the right order.
+balanced("(a(b))") == True
+balanced("(()") == False
+balanced(")(") == False
+balanced("") == True
+---
+Count up for ( and down for ). It should never go below zero, and should end at zero.
+---
+def balanced(text):
+    depth = 0
+    for letter in text:
+        if letter == "(":
+            depth += 1
+        elif letter == ")":
+            depth -= 1
+            if depth < 0:
+                return False
+    return depth == 0
+
+@@ language | JavaScript
+# hello world:
+console.log("Hello, world!");
+# variable:
+let score = 10;
+const name = "Sam";
+# if:
+if (score > 5) {
+  console.log("big");
+} else {
+  console.log("small");
+}
+# loop:
+for (let i = 0; i < 5; i++) {
+  console.log(i);
+}
+# function:
+function add(a, b) {
+  return a + b;
+}
+console.log(add(2, 3));
+# list:
+const players = ["Messi", "Neymar"];
+players.push("Mbappe");
+players.forEach(player => console.log(player));
+# input:
+const answer = prompt("What's your name?");
+alert("Hi " + answer);
+# class:
+class Player {
+  constructor(name) {
+    this.name = name;
+  }
+  hello() {
+    return `Hi, I'm ${this.name}`;
+  }
+}
+console.log(new Player("Sam").hello());
+# button:
+document.querySelector("button").addEventListener("click", () => {
+  alert("You clicked it!");
+});
+
+@@ language | TypeScript
+# hello world:
+console.log("Hello, world!");
+# variable:
+let score: number = 10;
+const name: string = "Sam";
+# if:
+if (score > 5) {
+  console.log("big");
+}
+# loop:
+for (const n of [1, 2, 3]) {
+  console.log(n);
+}
+# function:
+function add(a: number, b: number): number {
+  return a + b;
+}
+# list:
+const players: string[] = ["Messi", "Neymar"];
+
+@@ language | HTML
+# hello world:
+<h1>Hello, world!</h1>
+# page:
+<!DOCTYPE html>
+<html>
+<head>
+  <title>My page</title>
+  <style>
+    body { background: black; color: lime; }
+  </style>
+</head>
+<body>
+  <h1>My page</h1>
+  <p>Hello!</p>
+</body>
+</html>
+# button:
+<button onclick="alert('Hi!')">Click me</button>
+# list:
+<ul>
+  <li>First</li>
+  <li>Second</li>
+</ul>
+# link:
+<a href="https://example.com">Click here</a>
+# image:
+<img src="photo.jpg" alt="What's in the photo">
+# input:
+<input type="text" placeholder="Your name">
+
+@@ language | Java
+# hello world:
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Hello, world!");
+    }
+}
+# variable:
+int score = 10;
+String name = "Sam";
+# if:
+if (score > 5) {
+    System.out.println("big");
+} else {
+    System.out.println("small");
+}
+# loop:
+for (int i = 0; i < 5; i++) {
+    System.out.println(i);
+}
+# function:
+static int add(int a, int b) {
+    return a + b;
+}
+# list:
+import java.util.ArrayList;
+ArrayList<String> players = new ArrayList<>();
+players.add("Messi");
+# input:
+import java.util.Scanner;
+Scanner in = new Scanner(System.in);
+String name = in.nextLine();
+# class:
+class Player {
+    String name;
+    Player(String name) {
+        this.name = name;
+    }
+}
+
+@@ language | C++
+# hello world:
+#include <iostream>
+
+int main() {
+    std::cout << "Hello, world!" << std::endl;
+}
+# variable:
+int score = 10;
+std::string name = "Sam";
+# if:
+if (score > 5) {
+    std::cout << "big";
+} else {
+    std::cout << "small";
+}
+# loop:
+for (int i = 0; i < 5; i++) {
+    std::cout << i << "\n";
+}
+# function:
+int add(int a, int b) {
+    return a + b;
+}
+# list:
+#include <vector>
+std::vector<std::string> players = {"Messi", "Neymar"};
+players.push_back("Mbappe");
+# input:
+std::string name;
+std::cin >> name;
+# class:
+class Player {
+public:
+    std::string name;
+    Player(std::string n) : name(n) {}
+};
+
+@@ language | C#
+# hello world:
+Console.WriteLine("Hello, world!");
+# variable:
+int score = 10;
+string name = "Sam";
+# if:
+if (score > 5) {
+    Console.WriteLine("big");
+} else {
+    Console.WriteLine("small");
+}
+# loop:
+for (int i = 0; i < 5; i++) {
+    Console.WriteLine(i);
+}
+# function:
+int Add(int a, int b) {
+    return a + b;
+}
+# list:
+var players = new List<string> { "Messi", "Neymar" };
+players.Add("Mbappe");
+# input:
+string name = Console.ReadLine();
+# class:
+class Player {
+    public string Name;
+    public Player(string name) { Name = name; }
+}
+
+@@ language | Lua
+# hello world:
+print("Hello, world!")
+# variable:
+local score = 10
+local name = "Sam"
+# if:
+if score > 5 then
+    print("big")
+else
+    print("small")
+end
+# loop:
+for i = 1, 5 do
+    print(i)
+end
+# function:
+local function add(a, b)
+    return a + b
+end
+print(add(2, 3))
+# list:
+local players = {"Messi", "Neymar"}
+table.insert(players, "Mbappe")
+for i, player in ipairs(players) do
+    print(i, player)
+end
+
+@@ language | Swift
+# hello world:
+print("Hello, world!")
+# variable:
+var score = 10
+let name = "Sam"
+# if:
+if score > 5 {
+    print("big")
+} else {
+    print("small")
+}
+# loop:
+for i in 0..<5 {
+    print(i)
+}
+# function:
+func add(_ a: Int, _ b: Int) -> Int {
+    return a + b
+}
+# list:
+var players = ["Messi", "Neymar"]
+players.append("Mbappe")
+
+@@ language | Kotlin
+# hello world:
+fun main() {
+    println("Hello, world!")
+}
+# variable:
+var score = 10
+val name = "Sam"
+# if:
+if (score > 5) println("big") else println("small")
+# loop:
+for (i in 0 until 5) {
+    println(i)
+}
+# function:
+fun add(a: Int, b: Int): Int = a + b
+# list:
+val players = mutableListOf("Messi", "Neymar")
+players.add("Mbappe")
+
+@@ language | Go
+# hello world:
+package main
+
+import "fmt"
+
+func main() {
+    fmt.Println("Hello, world!")
+}
+# variable:
+score := 10
+name := "Sam"
+# if:
+if score > 5 {
+    fmt.Println("big")
+} else {
+    fmt.Println("small")
+}
+# loop:
+for i := 0; i < 5; i++ {
+    fmt.Println(i)
+}
+# function:
+func add(a int, b int) int {
+    return a + b
+}
+# list:
+players := []string{"Messi", "Neymar"}
+players = append(players, "Mbappe")
+
+@@ language | Rust
+# hello world:
+fn main() {
+    println!("Hello, world!");
+}
+# variable:
+let mut score = 10;
+let name = "Sam";
+# if:
+if score > 5 {
+    println!("big");
+} else {
+    println!("small");
+}
+# loop:
+for i in 0..5 {
+    println!("{}", i);
+}
+# function:
+fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+# list:
+let mut players = vec!["Messi", "Neymar"];
+players.push("Mbappe");
+
+@@ language | Ruby
+# hello world:
+puts "Hello, world!"
+# variable:
+score = 10
+name = "Sam"
+# if:
+if score > 5
+  puts "big"
+else
+  puts "small"
+end
+# loop:
+5.times { |i| puts i }
+# function:
+def add(a, b)
+  a + b
+end
+puts add(2, 3)
+# list:
+players = ["Messi", "Neymar"]
+players << "Mbappe"
+# input:
+name = gets.chomp
+
+@@ language | PHP
+# hello world:
+<?php echo "Hello, world!"; ?>
+# variable:
+$score = 10;
+$name = "Sam";
+# if:
+if ($score > 5) {
+    echo "big";
+} else {
+    echo "small";
+}
+# loop:
+for ($i = 0; $i < 5; $i++) {
+    echo $i;
+}
+# function:
+function add($a, $b) {
+    return $a + $b;
+}
+# list:
+$players = ["Messi", "Neymar"];
+$players[] = "Mbappe";
+
+@@ language | Bash
+# hello world:
+echo "Hello, world!"
+# variable:
+name="Sam"
+echo "$name"
+# if:
+if [ "$score" -gt 5 ]; then
+  echo "big"
+fi
+# loop:
+for i in 1 2 3; do
+  echo "$i"
+done
+# input:
+read -p "Name: " name
+
+@@ language | SQL
+# hello world:
+SELECT 'Hello, world!';
+# list:
+SELECT name, goals
+FROM players
+WHERE goals > 5
+ORDER BY goals DESC;
+# class:
+CREATE TABLE players (
+  id INTEGER PRIMARY KEY,
+  name TEXT,
+  goals INTEGER
+);
+# input:
+INSERT INTO players (name, goals) VALUES ('Messi', 10);
+
+@@ words
+python = Python is a programming language that reads almost like English. It's used for websites, games, science and AI, and it's what I'm made of.
+code, coding, programming, computer programming = Coding is writing instructions a computer can follow, step by step.
+algorithm, algorithms = An algorithm is a set of steps to solve a problem, like a recipe.
+bug, bugs = A bug is a mistake in code that makes it do the wrong thing.
+syntax = Syntax is the grammar of a programming language. Break it and the code won't run.
+compiler, interpreter = A compiler turns code into something a computer can run. Python uses an interpreter, which does it line by line as it goes.
+api, apis = An API is a way for programs to talk to each other. I use Wikipedia's to search the web.
+git, version control = Git saves the history of your code, so you can go back or work with other people.
+github = GitHub is a website that stores code using Git. Your Jarvis lives there.
+repository, repo = A repository is a folder of code that Git keeps track of.
+commit, commits = A commit is a saved point in your code's history, with a note about what changed.
+branch, git branch = A branch is a separate copy of your code where you can try things without breaking the main one.
+merge, pull request = Merging puts changes from one branch into another. A pull request asks someone to check them first.
+deploy, deployment, hosting, vercel = Deploying means putting your code online so people can use it. Your site does that on Vercel every time you push.
+frontend, front end = The frontend is the part of a site or app you can see and click.
+backend, back end = The backend is the part you don't see, like the server and the database.
+full stack = Full stack means working on both the frontend and the backend.
+server, web server = A server is a computer or program that waits for requests and answers them.
+client = A client is what asks a server for things, like your browser.
+database, databases, db = A database stores lots of information so programs can search and change it quickly.
+framework, frameworks = A framework is a set of tools that gives your project a structure to build on, like Django or React.
+library, libraries, package, packages = A library is code someone already wrote that you can use in your own.
+pip = pip installs extra Python packages, like: pip install requests
+ide, code editor, vs code = An IDE or editor is the app you write code in, like VS Code or PyCharm.
+terminal, command line, shell = The terminal is where you type commands to your computer instead of clicking.
+html = HTML is what web pages are made of. It says what's on the page, like headings, text and buttons.
+css = CSS decides how a web page looks, like colors, fonts and spacing.
+javascript, js = JavaScript makes web pages do things when you click or type. It runs in your browser.
+java = Java is a language used for Android apps, Minecraft and big company software. It has nothing to do with JavaScript.
+c++ = C++ is a fast language used for big games and things that need speed.
+sql = SQL is the language for asking databases questions.
+json = JSON is a text format for sharing data. It looks a lot like a Python dictionary.
+http, https = HTTP is how browsers and servers talk. HTTPS is the same thing, but locked so nobody can read it on the way.
+url = A URL is a web address.
+binary, bits, bit, byte, bytes = Computers store everything as 0s and 1s, called bits. Eight bits make a byte.
+cpu, processor = The CPU is the part of a computer that does the thinking.
+gpu, graphics card = A GPU does lots of small calculations at once. It's great for games and AI.
+ram, memory = RAM is short term memory. It's fast, and it empties when the computer turns off.
+cache = A cache keeps copies of things you use a lot, so they load faster.
+cookie, cookies = Cookies are small notes a website saves in your browser to remember you.
+encryption = Encryption scrambles information so only someone with the key can read it.
+hash, hashing = Hashing turns data into a short code that can't be turned back. Sites use it to store passwords safely.
+open source = Open source means anyone can read, use and improve the code.
+ai, artificial intelligence = AI is when computers do things that seem to take thinking, like talking or spotting faces.
+machine learning = Machine learning is teaching a computer with lots of examples instead of writing every rule.
+neural network, neural networks = A neural network is a program loosely based on brains. It learns by changing thousands of small numbers. Say "make a neural network" to see a tiny one.
+cloud = The cloud is just other people's computers that you use over the internet.
+operating system, os = The operating system runs your whole device, like Windows, macOS, Linux, iOS or Android.
+linux = Linux is a free operating system that runs most of the internet.
+refactor, refactoring = Refactoring is cleaning up code without changing what it does.
+pseudocode = Pseudocode is a plan for code written in plain English. I can turn simple pseudocode into Python.
+turtle, pygame, tkinter = That draws graphics in a window, so it can't run in here. It works great with Python on your computer though.
+environment variable, env, .env = An environment variable is a setting kept outside your code. It's the right place for secret things like API keys.
+api key = An API key is like a password for using a service. Never put one in public code.
+ascii, unicode = ASCII and Unicode give every letter and emoji a number, so computers can store text.
