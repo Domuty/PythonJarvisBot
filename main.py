@@ -4275,13 +4275,28 @@ def stark_respond(text):
         think()
         steps.clear()
         stark.wake()
-    if not stark.brain.place:   # a new conversation
+    if not stark.brain.place:   # a new conversation, so he starts with what Original knows about you
         if saved["name"] and saved["name"].lower() not in text.lower():
             stark.names.add(saved["name"].lower())
             stark.remind(f"my name is {saved['name'].lower()}", f"nice to meet you, {saved['name'].lower()}.")
+        for key, value in list(saved["facts"].items())[-6:]:
+            if key.endswith("name"):
+                stark.names.add(value.lower())
+                stark.remind(f"my {key.replace(' name', '').replace(chr(39) + 's', '')}'s name is {value}", f"{value}, good name.")
+            else:
+                stark.remind(f"my {key} is {value}", f"got it, your {key} is {value}.")
+    # Something you taught Original with /teach
+    taught = next((reply for asked, reply in saved["learned"] if set(clean(asked)) == set(clean(text))), None)
+    if taught:
+        stark.remind(text, taught)
+        return polish(taught)
+    # Facts about you that he hears go into Original's notes too
+    facts_skill(text.lower().replace("’", "'"))
     # Only use the code tool when you ask for code, not when you say you're going to code
     asking = codex.about_code(text) or codex.make_verbs.match(codex.tidy(text)) and not codex.telling(text)
     reply = stark.reply(text.replace("\n", " "), show_words, () if asking else ("<code>",))
+    if stark.last_tool in ("<web>", "<look>") and reply.lower().startswith(("i couldn't", "i don't know")):
+        reply = "I looked, but I couldn't find that one. Try asking it another way."
     if stark.last_tool == "<code>":
         codex.last["since"] = 0
     if answered_live and not stark.last_tool:
@@ -4357,7 +4372,7 @@ def answer(text):
 
 # ---------- Commands: everything that starts with / ----------
 
-VERSION = "1.83"  # goes up with every update: +0.10 for big ones, +0.01 for small ones
+VERSION = "1.84"  # goes up with every update: +0.10 for big ones, +0.01 for small ones
 
 def help_command(rest):
     lines = [f"Jarvis {VERSION} commands:", ""]
