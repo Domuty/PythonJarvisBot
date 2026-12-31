@@ -4357,7 +4357,7 @@ def answer(text):
 
 # ---------- Commands: everything that starts with / ----------
 
-VERSION = "1.82"  # goes up with every update: +0.10 for big ones, +0.01 for small ones
+VERSION = "1.83"  # goes up with every update: +0.10 for big ones, +0.01 for small ones
 
 def help_command(rest):
     lines = [f"Jarvis {VERSION} commands:", ""]
