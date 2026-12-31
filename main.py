@@ -4350,7 +4350,7 @@ load_memory()
 known_words.update(word_counts)
 
 if saved["model"] == "stark":
-    slow_print(f"Hi, I'm Jarvis Model Stark {VERSION}, I talk more and I remember what you tell me\nHow can I help you today?")
+    slow_print(f"Hi, I'm Jarvis Model Stark {VERSION}, I talk more and I remember what you tell me but am currently limited and cannot build projects.\nHow can I help you today?")
 else:
     slow_print(f"Hi, I'm Jarvis Model {VERSION}, I am a Simple Chatbot who is currently not fully developed but I'll do my best\nHow can I help you today?")
     slow_print("(say \"model stark\" to try my new model)")
