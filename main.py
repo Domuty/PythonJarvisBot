@@ -4265,7 +4265,7 @@ def show_words(words):
 
 def stark_respond(text):
     codex.last["since"] = codex.last.get("since", 9) + 1
-    if codex.last["since"] < 4 or codex.make_verbs.match(codex.tidy(text)) or codex.looks_like_code(text) or codex.web.looks_like_html(text):   # "run it", or code you typed
+    if codex.last["since"] < 4 or codex.make_verbs.match(codex.tidy(text)) and not codex.telling(text) or codex.looks_like_code(text) or codex.web.looks_like_html(text):   # "run it", or code you typed
         reply = code_answer(text)
         if reply is not None:
             return reply
@@ -4279,7 +4279,9 @@ def stark_respond(text):
         if saved["name"] and saved["name"].lower() not in text.lower():
             stark.names.add(saved["name"].lower())
             stark.remind(f"my name is {saved['name'].lower()}", f"nice to meet you, {saved['name'].lower()}.")
-    reply = stark.reply(text.replace("\n", " "), show_words)
+    # Only use the code tool when you ask for code, not when you say you're going to code
+    asking = codex.about_code(text) or codex.make_verbs.match(codex.tidy(text)) and not codex.telling(text)
+    reply = stark.reply(text.replace("\n", " "), show_words, () if asking else ("<code>",))
     if stark.last_tool == "<code>":
         codex.last["since"] = 0
     if answered_live and not stark.last_tool:
@@ -4355,7 +4357,7 @@ def answer(text):
 
 # ---------- Commands: everything that starts with / ----------
 
-VERSION = "1.81"  # goes up with every update: +0.10 for big ones, +0.01 for small ones
+VERSION = "1.82"  # goes up with every update: +0.10 for big ones, +0.01 for small ones
 
 def help_command(rest):
     lines = [f"Jarvis {VERSION} commands:", ""]

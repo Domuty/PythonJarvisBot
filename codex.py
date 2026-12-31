@@ -962,7 +962,7 @@ def function_program(request):
     """ "a function called area that takes width and height and returns width times height" """
     found = re.search(r"function (?:called |named )(\w+)(?:.*?\b(?:takes?|with|given|using)\b (.+?))?(?:,? (?:and |that )*(returns?|prints?|gives back) (.+))?$", request, re.I)
     if not found:
-        found = re.search(r"function (?:that |to |which )(add|subtract|multipl|divide)\w* (?:two |2 )?numbers", request, re.I)
+        found = re.search(r"(?:function|program|code|script|something) (?:that |to |which |for )(add|subtract|multipl|divide)\w* (?:two |2 )?numbers", request, re.I)
         if not found:
             return None
         name, sign = {"add": ("add", "+"), "subtract": ("subtract", "-"), "multipl": ("multiply", "*"), "divide": ("divide", "/")}[found[1].lower()]
@@ -1090,6 +1090,15 @@ also_words = set("class list string set object memory cloud cookie cookies bug b
 
 tidy_words = set("element elements event events selector tag tags html placeholder required disabled attribute attributes".split()) | also_words
 
+def telling(text):
+    """True if you're telling him about your own coding, like "yeah im gonna code", instead of asking him to do it."""
+    simple = re.sub(r"^((yeah|yes|yep|yup|nah|no|ok|okay|well|so|um|oh|bro|hey|yo|i think|actually|and|but)\b,? ?)+", "", tidy(text))
+    if re.search(r"\?|\b(you|u|help|how|show me|teach)\b", simple):
+        return False
+    if re.match(r"(i want|i need|i'?d like|i wanna have|give me|get me) (a|an|some)\b", simple):
+        return False
+    return bool(re.match(r"(i|i'?m|ive|i've|ill|i'll|we|we're|my|just|gonna|finna|probably|maybe|been|about to|thinking)\b", simple))
+
 def about_code(text, answering=""):
     """Is this message about code? answering is what he just asked you while chatting, if he did."""
     answering = bool(re.search(r"\b(game|games|play|playing|into|for fun|hobby|favorite|up to)\b", answering))   # then "chess" is an answer
@@ -1101,6 +1110,8 @@ def about_code(text, answering=""):
         return True
     if re.search(r"\b[A-Z]\w*(Error|Exception)\b", text) or re.search(r"</?[a-z]\w*[^>]*>", text):
         return True
+    if telling(text) and not (since <= 3 and active):
+        return bool(re.match(r"(yeah |ok |so |well )*(i'?m |i am |i want to |i wanna )?(gonna |going to |about to )?(make|makes?|making|build|building|code|coding) (a |an )?(new )?(game|website|web page)$|(yeah )?i (want to|wanna) (code|program)$", simple))
     if active and re.fullmatch(r"(run|test|try|start|play|fix|repair|explain|show|execute|save|preview|describe)( me)?( it| this| that| the (code|page|site|website|program)| my (code|page|site|website))?( again| as .+| called .+)?|what does (it|this|that|line \d+) do|explain line \d+|(add|put) (some )?comments?.*|comment it|how does (it|this|that) work", simple):
         return True
     if active and since <= 3 and re.match(r"(now |also |ok |and )*(make (the|it|its|my|all)|change|set|add|put|remove|delete|rename|call it|turn|use|give it|take out|insert)\b", simple):
@@ -1111,7 +1122,7 @@ def about_code(text, answering=""):
         return True
     if re.fullmatch(r"(give me |start )?(a |an |another |new |next )?(coding )?challenge( me)?|what (can|do) you (make|build|code)|(my|saved) (codes?|programs?)|open .+", simple) and (not simple.startswith("open") or active or since < 9):
         return True
-    if vague_answer(simple).startswith(("What kind", "What should", "What's it", "Nice, let")) and not answering and not re.search(r"\bplay\b|^(choose|pick|random|give|name|tell|list|okay|stuff$|things?$|something$)", simple) or simple in ("coding", "programming", "code"):
+    if vague_answer(simple).startswith(("What kind", "What should", "What's it", "Nice, let", "Sure. What")) and not answering and not re.search(r"\bplay\b|^(choose|pick|random|give|name|tell|list|okay|stuff$|things?$|something$)", simple) or simple in ("coding", "programming", "code"):
         return True
     if re.match(r"(do you|are you|can you (?:code|program)$|is |i'?m |i am |i |my |would you|he |she |you |we |a |that |just |even |nope|as |wow|get )", simple) and not re.search(r"\b(make|build|write|error|work|working|fix|how|want|need)\b", simple):
         return False
@@ -1408,6 +1419,8 @@ def vague_answer(simple):
     kind = re.sub(r"^(?:(?:i'?m|i am|we'?re|just|maybe|probably|working on|making|building|coding|creating|i want|i need|let'?s|lets|make|build|code|create|do|play|write|me|to|a|an|some|my|new|cool|fun|simple|random|little|python|something|with|about|for)\b ?)+", "", simple).strip()
     if re.fullmatch(r"(i'?m |i am |just |we'?re )?(coding|programming|code|coding something|coding stuff|coding rn|coding right now|writing code|making something|building something|a project|my project|project|coding a project)", simple):
         return 'Nice, let\'s build something. What kind: a game, a website or a tool? Or type your code and I\'ll run it.'
+    if re.fullmatch(r"(please |can you |could you )?(write|make|show|give)( me)? (some |a |any )?(code|python|program|python code|python program|something)|i (want to|wanna) (code|program)", simple):
+        return 'Sure. What should it do? A game, a website or a tool? You can say something like "make a guessing game" or "a program that adds two numbers".'
     if re.fullmatch(r"(video ?)?games?", kind):
         return "What kind of game? I can make: " + ", ".join(options_for("game")) + '.\n\nI can make some that you tap and play on a web page too. Try "snake game in html".'
     if re.fullmatch(r"(web ?)?(sites?|pages?)", kind):
