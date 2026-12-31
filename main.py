@@ -4264,7 +4264,7 @@ def model_command(name):
 def codex_command(job, code=""):
     if saved["model"] != "codex":
         return "that one is for Codex. type /codex to switch to him"
-    return codex.reply(f"{job}\n{code}" if code else job, saved, save_memory)
+    return codex.reply(f"{job}\n{code}" if code and codex.looks_like_code(code) else job, saved, save_memory)
 
 def lines_after(*openers):
     openers = [set(clean(opener)) for opener in openers]

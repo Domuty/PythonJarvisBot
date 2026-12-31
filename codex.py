@@ -910,6 +910,8 @@ def other_language(text):
     return f"In {language['title']} I can show you: {', '.join(language['code'])}. Ask me like \"{list(language['code'])[0]} in {language['title'].lower()}\"."
 
 def new_challenge(done):
+    if not challenges:
+        return "My challenges didn't load. Refresh the page and try again."
     options = [challenge for challenge in challenges if challenge["name"] not in done] or challenges
     level = min(len(options) - 1, 3)
     choice = options[int(time.time()) % (level + 1)]
