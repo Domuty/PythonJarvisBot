@@ -4,6 +4,7 @@ from datetime import datetime
 from difflib import get_close_matches
 from itertools import combinations
 import codex  # Jarvis Codex, the model that writes code
+import spelling  # spell check and auto correct
 
 # One message per line, with a blank line between conversations
 conversations = """
@@ -2641,8 +2642,13 @@ same_words = {
 }
 
 def slow_print(text, delay=0.02):
-    for char in text:
-        print(char, end="", flush=True)
+    # Long replies, like code, come out in bigger pieces so they never take more than about 3 seconds
+    size = 1
+    if "\n" in text and len(text) * max(delay, 0.004) > 3:
+        delay = 0.02
+        size = len(text) // 120 + 1
+    for spot in range(0, len(text), size):
+        print(text[spot:spot + size], end="", flush=True)
         time.sleep(delay)
     print()
 
@@ -2809,7 +2815,18 @@ def forget_skill(text):
         save_memory()
         return f"okay, i forgot what to say to \"{asked}\""
 
-skills = [safety_skill, forget_skill, name_skill, time_skill, math_skill, luck_skill]
+def spelling_skill(text):
+    """ "how do you spell tomorrow", "spell check this: ..." """
+    found = re.fullmatch(r"(?:how (?:do|would) (?:you|i|u) spell|how to spell|spell) [\"']?([a-z']+)[\"']?[?.! ]*", text.lower())
+    if found:
+        right = spelling.fix_word(found[1]).lower().replace("_", " ")
+        return f"{right}, {'-'.join(right.replace(' ', '')).upper()}"
+    found = re.match(r"(?:can you |please )?(?:spell ?check|check (?:the |my )?spelling(?: of| on| in)?|fix (?:the |my )?spelling(?: of| in)?)(?: this| the sentence)?:? (.+)", text, re.I)
+    if found:
+        return spell_command(found[1])
+    return None
+
+skills = [safety_skill, spelling_skill, forget_skill, name_skill, time_skill, math_skill, luck_skill]
 
 def use_skills(text):
     text = text.lower().replace("’", "'").strip()
@@ -4184,7 +4201,7 @@ def switch_model(text):
     said.append("what do you want to talk about")
     return "back to model classic, short and simple. what do you want to talk about"
 
-codex_hello = 'Jarvis Codex online. I write, run, fix and explain Python. Try "make a guessing game", type some code, or say "challenge".'
+codex_hello = 'Jarvis Codex online. I write, run, fix and explain Python and HTML. Try "make a guessing game", "make a website about soccer", or say "challenge".'
 
 # Codex shows each step of his thinking right when he does it
 def show_step(step):
@@ -4194,6 +4211,10 @@ def show_step(step):
 codex.note = show_step
 
 def codex_respond(text):
+    global corrected
+    if corrected:
+        slow_print(f"(auto correct: {corrected})")  # before his thinking and his code
+        corrected = ""
     text = codex.straighten(text)
     reply = None if safety_skill(text.lower()) else codex.reply(text, saved, save_memory)
     if reply is not None:
@@ -4229,8 +4250,31 @@ def split_mood(text):
         typed.pop(0)
     return mood_reactions[found[1]], " ".join(typed)
 
+def real_word(word):
+    return len(word) > 3 and is_word(word) and word not in spelling.common_mistakes and not re.search(r"[^aeiou]ys$", word)
+
+def spell_check(text):
+    """Fix the typos in a message before he reads it."""
+    global corrected
+    corrected = ""
+    if saved.get("autocorrect") is False or codex.looks_like_code(text) or codex.web.looks_like_html(text) or re.search(r"⏎|\n|https?://|www\.|[={}<>]|\w\(", text):
+        return text
+    if re.search(r"\b(error|exception|traceback|spell\w*)\b", text.lower()) or any(set(clean(asked)) == set(clean(text)) for asked, reply in saved["learned"]):
+        return text
+    fixed, changed = spelling.correct(text, usual_words, real_word)
+    # Chat words like wat and ur are easy to read, so only show it for real typos
+    if any(before.lower() not in same_words for before, after in changed):
+        corrected = fixed
+    return fixed
+
+corrected = ""     # the last message after auto correct, or "" if it was fine
+usual_words = set()
+
 def answer(text):
-    global question
+    global question, corrected
+    corrected = ""
+    if not safety_skill(text.lower()) and not question:  # when he's learning a reply, he keeps it how you typed it
+        text = spell_check(text)
     reply = switch_model(text)
     mood = ""
     if not reply and saved["model"] == "codex":
@@ -4249,7 +4293,7 @@ def answer(text):
 
 # ---------- Commands: everything that starts with / ----------
 
-VERSION = "1.61"  # goes up with every update: +0.10 for big ones, +0.01 for small ones
+VERSION = "1.71"  # goes up with every update: +0.10 for big ones, +0.01 for small ones
 
 def help_command(rest):
     lines = [f"Jarvis {VERSION} commands:", ""]
@@ -4269,6 +4313,21 @@ def codex_command(job, code=""):
 def lines_after(*openers):
     openers = [set(clean(opener)) for opener in openers]
     return [after for before, line, after in replies if before is None and line in openers]
+
+def spell_command(text):
+    if not text:
+        return "give me something to check, like /spell i recieved it tommorow"
+    fixed, changed = spelling.correct(text, usual_words, real_word)
+    if not changed:
+        return "that all looks right to me"
+    return fixed + "\n\n" + "\n".join(f"{before} -> {after}" for before, after in changed)
+
+def autocorrect_command(rest):
+    if rest.lower() not in ("on", "off"):
+        return f"auto correct is {'off' if saved.get('autocorrect') is False else 'on'}. type /autocorrect on or /autocorrect off"
+    saved["autocorrect"] = rest.lower() == "on"
+    save_memory()
+    return f"auto correct is {rest.lower()}"
 
 def joke_command(rest):
     joke = pick(lines_after("tell me a joke", "tell me a funny joke", "tell me a computer joke", "tell me a school joke", "tell me an animal joke", "make me laugh", "say a joke"))
@@ -4362,6 +4421,8 @@ commands = {
     "/flip": ("/flip", "flip a coin", lambda rest: luck_skill("flip a coin")),
     "/roll": ("/roll", "roll a dice", lambda rest: luck_skill("roll a dice")),
     "/topics": ("/topics", "what Stark likes to talk about", lambda rest: "Stark's topics:\n\n" + ", ".join(sorted(topics))),
+    "/spell": ("/spell i recieved it", "check your spelling", spell_command),
+    "/autocorrect": ("/autocorrect off", "turn auto correct on or off", autocorrect_command),
     "/name": ("/name Sam", "tell me your name", name_command),
     "/me": ("/me", "see everything I know about you", me_command),
     "/teach": ("/teach hi = hey boss", "teach me what to say", teach_command),
@@ -4387,11 +4448,17 @@ load_knowledge()
 codex.load_library()
 load_memory()
 known_words.update(word_counts)
+usual_words.update(word for word in word_counts if word_counts[word] > 3)
+for program in codex.programs + codex.web.pages:
+    usual_words.update(program["words"] + clean(program["name"]))
+coding_words = " ".join([way for how in codex.recipes + codex.web.hows for way in how["ways"]] + [word for lesson in codex.lessons for word in lesson["words"]]
+                        + list(codex.words) + list(codex.web.facts) + list(codex.web.tags) + list(codex.web.css) + codex.useful_modules + dir(codex.builtins) + dir(str) + dir(list) + dir(dict) + dir(random) + dir(time))
+spelling.load(list(known_words) + list(usual_words) + list(countries) + re.findall(r"[a-z]+", coding_words.lower()))
 
 if saved["model"] == "stark":
     slow_print(f"Hi, I'm Jarvis Model Stark {VERSION}, I talk more and I remember what you tell me but am currently limited and cannot build projects.\nHow can I help you today?")
 elif saved["model"] == "codex":
-    slow_print(f'Hi, I\'m Jarvis Codex {VERSION}, I write, run, fix and explain Python\nTry "make a guessing game", type some code, or say "what can you make"')
+    slow_print(f'Hi, I\'m Jarvis Codex {VERSION}, I write, run, fix and explain Python and HTML\nTry "make a guessing game", "make a website about soccer", or say "what can you make"')
 else:
     slow_print(f"Hi, I'm Jarvis Model {VERSION}, I am a Simple Chatbot who is currently not fully developed but I'll do my best\nHow can I help you today?")
     slow_print("(say \"model stark\" to talk more, or \"model codex\" to code)")
@@ -4427,5 +4494,7 @@ while True:
     reply = answer(user_input)
     if saved["model"] == "stark" and not searched and not safety_skill(user_input.lower()):
         think()
+    if corrected:
+        slow_print(f"(auto correct: {corrected})")
     if reply:
         slow_print(reply, 0.003 if saved["model"] == "codex" and "\n" in reply else 0.02)

@@ -1,5 +1,5 @@
-Where knowledge.txt comes from
-==============================
+Where Jarvis's knowledge comes from
+===================================
 
 Word meanings: WordNet 3.1, changed for Jarvis (one shortened meaning per word, some words left out)
 
@@ -8,6 +8,12 @@ Country facts: "countries" by Mohammed Le Doze, https://github.com/mledoze/count
   https://opendatacommons.org/licenses/odbl/1-0/
 
 Elements: the periodictable Python package (public domain)
+
+Spelling (spelling.txt): made from the English word list in pyspellchecker by Tyler Barrus, https://github.com/barrust/pyspellchecker
+  MIT License, Copyright (c) 2018-2021 Tyler Barrus
+
+Python functions (codex_reference.txt): shortened from Python's own notes on its standard library
+  Copyright (c) Python Software Foundation, under the PSF License: https://docs.python.org/3/license.html
 
 Web searches: when Jarvis says he's searching the web, the answer comes live from Wikipedia
   (https://en.wikipedia.org), written by its contributors, under CC BY-SA 4.0:
@@ -47,3 +53,29 @@ advertising or publicity pertaining to distribution of the software
 and/or database.  Title to copyright in this software, database and  
 any associated documentation shall at all times remain with  
 Princeton University and LICENSEE agrees to preserve same.  
+
+------------------------------------------------------------------------------
+
+pyspellchecker license:
+
+MIT License
+
+Copyright (c) 2018-2021 Tyler Barrus
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

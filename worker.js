@@ -47,15 +47,15 @@ onmessage = async ({ data: { shared, memory } }) => {
 
   try {
     const { loadPyodide } = await import("./pyodide/pyodide.mjs");
+    // Jarvis Codex, the model that writes code. If a file doesn't load, he still works without it
+    const codexFiles = ["codex.py", "codex_html.py", "codex_library.txt", "codex_python.txt", "codex_reference.txt", "codex_html.txt", "spelling.py", "spelling.txt"];
     const optional = (name, options) => fetch(name, options).then((r) => (r.ok ? r.text() : "")).catch(() => "");
-    const [loaded, res, knowledge, codex, library] = await Promise.all([
+    const [loaded, res, knowledge, ...codex] = await Promise.all([
       loadPyodide({ packageBaseUrl: PACKAGES }),
       fetch("main.py", { cache: "no-store" }),
       // What he knows. If it doesn't load, he still works without it
       optional("knowledge.txt"),
-      // Jarvis Codex, the model that writes code
-      optional("codex.py", { cache: "no-store" }),
-      optional("codex_library.txt", { cache: "no-store" }),
+      ...codexFiles.map((name) => optional(name, { cache: "no-cache" })),
     ]);
     py = loaded;
     if (!res.ok) throw new Error("main.py not found");
@@ -75,8 +75,7 @@ onmessage = async ({ data: { shared, memory } }) => {
     });
 
     py.FS.writeFile("main.py", code);
-    if (codex) py.FS.writeFile("codex.py", codex);
-    if (library) py.FS.writeFile("codex_library.txt", library);
+    codexFiles.forEach((name, i) => { if (codex[i]) py.FS.writeFile(name, codex[i]); });
     if (knowledge) py.FS.writeFile("knowledge.txt", knowledge);
     if (memory) py.FS.writeFile("memory.json", memory);
     // Broken syntax is reported by the runner below, so ignore it here

@@ -1,6 +1,7 @@
 """Jarvis Codex: the model that writes, runs, fixes and explains Python.
 
-main.py loads this file. The programs, lessons and facts he knows are in codex_library.txt.
+main.py loads this file. What he knows is in codex_library.txt, codex_python.txt and codex_reference.txt.
+codex_html.py is the part of him that does web pages.
 """
 import ast
 import builtins
@@ -16,27 +17,43 @@ import time
 import tokenize
 import traceback
 
-LIBRARY_FILE = "codex_library.txt"
+import codex_html as web
+
+LIBRARY_FILES = ["codex_library.txt", "codex_python.txt"]
+REFERENCE_FILE = "codex_reference.txt"
 FILE_NAME = "<your code>"
 RUN_SECONDS = 10       # a program that runs longer than this without asking for input gets stopped
 MOST_SECONDS = 120     # even with waiting, nothing runs longer than this without asking for input
 MAX_OUTPUT = 20000     # letters a program can print before it gets stopped
 
-programs, lessons, errors, challenges, languages, words = [], [], [], [], {}, {}
+programs, lessons, errors, challenges, languages, words, recipes, reference = [], [], [], [], {}, {}, [], {}
 
 last = {"code": "", "program": None, "fixed": "", "error": "", "challenge": None, "printed": 0}
 session = {"__name__": "__main__"}   # what your code has made so far, like variables and functions
+web.note = lambda step: note(step)
 note = lambda step: None             # main.py swaps this for the one that shows his thinking
 
 
 # ---------- Loading what he knows ----------
 
+def read_recipes(text):
+    found = []
+    for part in re.split(r"(?:^|\n)\? ", text)[1:]:
+        head, _, code = part.partition("\n")
+        name, _, others = head.partition(" | ")
+        found.append({"name": name, "ways": [name] + [way for way in others.split(", ") if way], "code": code.strip("\n")})
+    return found
+
 def load_library():
-    try:
-        with open(LIBRARY_FILE, encoding="utf-8") as file:
-            text = file.read()
-    except OSError:
-        return
+    for name in LIBRARY_FILES:
+        try:
+            with open(name, encoding="utf-8") as file:
+                load_parts(file.read())
+        except OSError:
+            pass
+    web.load_library(read_recipes)
+
+def load_parts(text):
     for block in re.split(r"\n(?=@@ )", text)[1:]:
         head, _, body = block.partition("\n")
         kind, *parts = [part.strip() for part in head[3:].split("|")]
@@ -51,8 +68,10 @@ def load_library():
             challenges.append({"name": parts[0], "function": parts[1], "task": parts[2], "tests": tests.split("\n"), "hint": hint, "code": solution})
         elif kind == "language":
             languages[parts[0].lower()] = {"title": parts[0], "code": dict(re.findall(r"# (.+?):\n(.*?)(?=\n# |\Z)", body, re.S))}
+        elif kind == "recipes":
+            recipes.extend(read_recipes(body))
         elif kind == "errors":
-            errors.extend(line.split(" => ", 1) for line in body.split("\n") if line)
+            errors[:0] = [line.split(" => ", 1) for line in body.split("\n") if line]  # newer ones are more exact, so they go first
         elif kind == "words":
             for line in body.split("\n"):
                 names, about = line.split(" = ", 1)
@@ -80,6 +99,39 @@ def key_words(text):
     text = re.sub(r"\bto[ -]do\b", "todo", re.sub(r"[^a-z0-9' -]", " ", text.lower())).replace("-", " ")
     found = " ".join(same.get(word, word) for word in text.split()).split()
     return [word for word in found if word not in filler and not word.isdigit()]
+
+def stem(word):
+    """sorting, sorted and sorts all count as sort"""
+    for ending in ("ing", "ies", "ed", "es", "s"):
+        if word.endswith(ending) and len(word) - len(ending) > 2 and not word.endswith("ss"):
+            word = word[:-len(ending)] + ("y" if ending == "ies" else "")
+            break
+    return word[:-1] if len(word) > 3 and (word[-1] == word[-2] or word[-1] == "e") else word
+
+small_words = set("a an the me my i you your please can could would jarvis codex hey to that this it is are of for with do does how python html html5 css page website web use using way code some make show give want need write in on".split())
+swap_words = {"dictionaries": "dictionary", "dict": "dictionary", "dicts": "dictionary", "str": "string", "text": "string", "delete": "remove", "erase": "remove", "biggest": "max", "largest": "max", "highest": "max", "smallest": "min", "lowest": "min", "picture": "image", "photo": "image", "pic": "image", "colour": "color", "alphabetically": "sort", "order": "sort", "contains": "check", "mean": "average", "elements": "item", "element": "item", "items": "item", "values": "value", "array": "list", "combine": "join", "merge": "join", "concatenate": "join", "folder": "directory", "webpage": "page", "nav": "navbar", "scrolling": "moving"}
+weights = {}
+
+def recipe_words(text):
+    return {stem(swap_words.get(word, word)) for word in re.findall(r"[a-z0-9_@:=]+", text.lower().replace("'", "")) if word not in small_words}
+
+def find_recipe(request, options, limit=0.7):
+    """The how-to that's closest to what you asked, if one is close enough."""
+    asked = recipe_words(request)
+    if not asked or not options:
+        return None
+    key = id(options)
+    if key not in weights:
+        counts = {}
+        for option in options:
+            option["sets"] = [recipe_words(way) for way in option["ways"]]
+            for word in set().union(*option["sets"]):
+                counts[word] = counts.get(word, 0) + 1
+        weights[key] = {word: 1 / count ** 0.35 for word, count in counts.items()}
+    weigh = lambda words: sum(weights[key].get(word, 1) for word in words)
+    best = max(options, key=lambda option: max(2 * weigh(asked & way) / ((weigh(asked) + weigh(way)) or 1) for way in option["sets"]))
+    best_score = max(2 * weigh(asked & way) / ((weigh(asked) + weigh(way)) or 1) for way in best["sets"])
+    return best if best_score >= limit else None
 
 def straighten(code):
     """Phones type curly quotes, which Python can't read."""
@@ -614,7 +666,67 @@ def find_thing(name):
             return f"{module}.{name}", found
     return None
 
+def load_reference():
+    if reference:
+        return
+    try:
+        with open(REFERENCE_FILE, encoding="utf-8") as file:
+            for line in file:
+                if not line.startswith("#"):
+                    name, how, about = line.rstrip("\n").split("|", 2)
+                    reference[name] = (how, about)
+    except OSError:
+        pass
+
+def in_reference(name):
+    """Find split, str.split, random.choice or datetime.now in Python's notes."""
+    load_reference()
+    name = re.sub(r"\(.*", "", name.strip("` '\"")).strip(".")
+    name = re.sub(r"^(string|text)\.", "str.", re.sub(r"^dictionary\.", "dict.", name, flags=re.I), flags=re.I)
+    if name in reference:
+        return name
+    short = {}
+    for full in reference:
+        if full.lower() == name.lower() or full.lower().endswith("." + name.lower()):
+            short[full] = True
+    homes = ["str", "list", "dict", "set", "random", "math", "time", "datetime", "json", "os", "pathlib", "collections", "itertools", "functools", "re", "statistics", "file"]
+    return min(short, key=lambda full: (homes.index(full.split(".")[0]) if full.split(".")[0] in homes else 99, full.count("."), len(full)), default="")
+
+def list_module(name):
+    """Everything in a module or a type, like random or str."""
+    load_reference()
+    name = {"string": "str", "strings": "str", "text": "str", "lists": "list", "dictionary": "dict", "dictionaries": "dict", "sets": "set", "tuples": "tuple", "files": "file"}.get(name, name)
+    inside = [full[len(name) + 1:] for full in reference if full.startswith(name + ".") and "." not in full[len(name) + 1:]]
+    if not inside:
+        return ""
+    about = reference.get("*" + name, ("", ""))[1]
+    more = f"\n...and {len(inside) - 90} more" if len(inside) > 90 else ""
+    return f"{name}: {about}\n\n" .replace(": \n", ":\n") + ", ".join(inside[:90]) + more + f'\n\nAsk about any of them, like "what does {name}.{inside[0]} do".'
+
+common = "str list dict set random math time datetime json os pathlib collections itertools functools re statistics file shutil csv string calendar textwrap copy secrets heapq".split()
+
+def search_reference(request):
+    """Look through all of Python for something that does what you asked."""
+    load_reference()
+    asked = [stem(word) for word in key_words(request) if word not in ("function", "method", "module", "way", "find", "finds", "get", "gets", "gives", "work", "works")]
+    if not asked:
+        return []
+    found = []
+    for full, (how, about) in reference.items():
+        if full.startswith("*"):
+            continue
+        text = {stem(word) for word in re.findall(r"[a-z]+", (re.sub(r"[._]", " ", full) + " " + about).lower())}
+        shared = sum(word in text for word in asked)
+        if shared >= max(1, len(asked) * 0.75):
+            home = full.split(".")[0]
+            found.append((-shared, home not in common and "." in full, stem(full.split(".")[-1].lower()) not in asked, len(about), full))
+    return [item[-1] for item in sorted(found)[:5]]
+
 def python_notes(name):
+    known = in_reference(name)
+    if known:
+        how, about = reference[known]
+        return f"{known}{how}\n\n{about}"
     found = find_thing(name)
     if not found:
         return ""
@@ -653,6 +765,18 @@ def fill_in(program, request):
         if name not in number_spots and named and not set(key_words(named[1])) & set(program["words"]):
             values[name] = named[1]
     return re.sub(r"<<(\w+):.*?>>", lambda spot: str(values[spot[1]]), program["code"])
+
+def find_page(request):
+    """A whole web page he knows, like a snake game."""
+    asked = set(key_words(re.sub(r"\b(html5?|css|web ?sites?|web ?pages?|page|site|javascript|js|canvas|browser|tag)\b", " ", request)))
+    best, points = None, 0
+    for page in web.pages:
+        name = set(key_words(page["name"]))
+        known = name | {word for typed in page["words"] for word in key_words(typed)}
+        score = len(asked & known) / len(asked) + len(asked & name) / len(name) if asked else 0
+        if score > points and asked & name - {"game"} and len(asked - known) <= len(asked) / 3:
+            best, points = page, score
+    return best
 
 def find_program(request):
     asked = key_words(request)
@@ -954,7 +1078,58 @@ make_words = r"(make|write|code|create|build|generate|program|give me|show me|i 
 def what_he_knows():
     names = ", ".join(program["name"] for program in programs)
     return (f"I can write these, and lots more like them:\n\n{names}\n\nI can also build things from a description, like \"the sum of the even numbers from 1 to 50\", "
-            "\"a class called Player with name and goals\" or \"ask for my age then if age is over 12 print teenager\".")
+            "\"a class called Player with name and goals\" or \"ask for my age then if age is over 12 print teenager\".\n\n"
+            f"I make web pages too: {', '.join(page['name'] for page in web.pages)}, or any website you describe, like \"make a website about soccer with a list, a photo and a form, black background\".\n\n"
+            f"And I know {len(recipes)} ways to do things in Python, plus every function that comes with it. Just ask \"how do i\" anything.")
+
+def web_active():
+    return bool(last["code"]) and last["code"] == web.last["code"]
+
+def web_reply(text, simple):
+    """Everything about HTML, and "run it" or "fix it" when the code is a page."""
+    typed = straighten(text)
+    first, _, rest = typed.partition("\n")
+    if rest.strip() and not web.looks_like_html(first) and web.looks_like_html(rest):
+        web.reply(rest, tidy(rest), rest, find_recipe, find_page)
+        last["code"] = web.last["code"] = rest.strip("\n")
+        verb = re.search(r"\b(explain|run|show|open|preview|does)\b", tidy(first))
+        return web_reply({"explain": "explain it", "does": "explain it"}.get(verb[1], "run it") if verb else "fix it", {"explain": "explain it", "does": "explain it"}.get(verb[1], "run it") if verb else "fix it")
+    code = last["code"]
+    if web_active():
+        if re.fullmatch(r"(run|test|try|start|play|open|show|see|preview|view|launch)( me)?( it| this| that| the code| the page| the site| the website| my page| my site| my website| page| site)?( again)?", simple):
+            web.show_page(code)
+            return '(there it is. it\'s a real page, so you can click things)'
+        if re.fullmatch(r"(show|see|print|give)( me)? (the |my )?(code|html)( again)?", simple):
+            return show(code)
+        if re.fullmatch(r"(fix|repair|correct|check)( it| this| that| my code| the code| my page| the page| my html| the html)?", simple):
+            note("looking for mistakes")
+            fixed, problems = web.check(code)
+            if fixed == code:
+                return "I can't fix these ones for you:\n\n" + "\n".join(f"line {line}: {message}" for line, message in problems) if problems else "I don't see any mistakes in the HTML."
+            found = "\n".join(f"line {line}: {message}" for line, message in problems[:12])
+            web.last["code"] = fixed
+            return show(fixed, f"I found this:\n\n{found}\n\nHere's the fixed page:", 'Say "run it" to see it.')
+        found = re.fullmatch(r"(?:explain|what does|how does|describe|walk me through)(?: it| this| that| the code| my code| the page)?(?: do| work| mean)?|(?:explain (?:this )?|what does )line (\d+)(?: do)?", simple)
+        if found:
+            note("reading the page")
+            explained = web.explain(code)
+            if found[1]:
+                return next((line.strip() for line in explained.split("\n") if line.strip().startswith(f"line {found[1]}:")), f"There's nothing to explain on line {found[1]}.")
+            return explained
+        if re.fullmatch(r"(add|put) (some )?comments?( to it| in it)?|comment it", simple):
+            return 'I can only add notes to Python. Say "explain it" and I\'ll go through the page.'
+        if re.search(r"\bput (it|this|my (page|site|website)) (online|on the internet)|publish|host (it|this)", simple):
+            return "Copy the code into a file called index.html. Then put it in a GitHub repository and connect it to Vercel, just like you did with me. You can also open the file in your browser to see it."
+    if looks_like_code(typed) and not web.looks_like_html(typed):
+        return None
+    found = web.reply(text, simple, typed, find_recipe, find_page)
+    if not found:
+        return None
+    code, answer = found
+    if code:
+        last["code"], last["fixed"], last["program"] = code, "", None
+        web.last["code"] = code
+    return answer
 
 def reply(text, saved, save):
     """What Codex says back. Returns None if it isn't about code, so the rest of Jarvis can answer."""
@@ -971,6 +1146,23 @@ def reply(text, saved, save):
         verb = re.search(r"\b(fix|explain|run|wrong|error|broken|work|does|comments?)\b", asked)
         job = {"explain": "explain it", "does": "explain it", "run": "run it", "comment": "add comments", "comments": "add comments"}.get(verb[1] if verb else "", "fix it")
         return reply(job, saved, save)
+
+    # Web pages
+    if not web_active():
+        web.last.update(code="", site=None, fixed="")
+    # Just "game" or "coding" could mean lots of things, so he asks instead of guessing
+    about_what = last.pop("asked", "")
+    if about_what == "website" and 0 < len(simple.split()) < 7 and not re.search(r"\b(website|game|tool|app|coding|hi|hey|hello|make|run|stop|no|nothing|idk|nvm|never ?mind|yes|what|how|why)\b", simple):
+        text = f"make a website about {text}"   # answering what the website should be about
+        simple = tidy(text)
+
+    vague = vague_answer(simple)
+    if vague:
+        last["asked"] = "website" if vague.startswith("What's it about") else ""
+        return vague
+    answer = web_reply(text, simple)
+    if answer is not None:
+        return answer
 
     # Talking about the code you already have
     if re.fullmatch(r"(run|test|try|start|play|execute)( it| this| that| the code| the program| code| again| it again)?", simple):
@@ -1022,6 +1214,8 @@ def reply(text, saved, save):
     found = re.fullmatch(r"(?:open|load) (?:my )?(.+)", simple)
     if found and found[1] in saved["code"]:
         last["program"] = None
+        if web.looks_like_html(saved["code"][found[1]]):
+            web.last.update(code=saved["code"][found[1]], site=None, fixed="")
         return show(saved["code"][found[1]], f"Here's {found[1]}:")
     if re.fullmatch(r"what (can|do) you (make|write|code|build|know|do)|what can i (make|build|ask)|(list|show)( me)?( all)?( your)? programs|ideas|give me( an| some)? ideas?", simple):
         return what_he_knows()
@@ -1059,9 +1253,20 @@ def reply(text, saved, save):
     if other:
         return other
 
+    # Everything in a module, or everything Python comes with
+    found = re.fullmatch(r"(?:(?:what'?s|what is|what are|what does|whats|show me|list|tell me|explain)(?: all)?(?: the)? )?(?:everything )?(?:(?:functions?|methods?|things?|stuff)? ?(?:in|of|for) (?:the |a )?)?(\w+(?:\.\w+)?)(?: (?:module|library|functions|methods|have|do|in python))*", simple)
+    if found and re.search(r"\b(module|library|functions|methods|everything in)\b", simple) and list_module(found[1]):
+        note(f"reading Python's notes on {found[1]}")
+        return list_module(found[1])
+    if re.search(r"\b(what|which|list|all|show)\b.*\b(modules|libraries|standard library)\b", simple):
+        load_reference()
+        return "Python comes with all of these, and I know what's in them:\n\n" + ", ".join(name[1:] for name in reference if name.startswith("*")) + '\n\nAsk like "random module" or "what does shutil.copy do".'
+
     # What a word or function means
     found = re.fullmatch(r"(?:what does|what do|what is|what'?s|whats|explain|define|how does|how do i use|how to use|tell me about)(?: the| a| an)? [`'\"]?([\w. ()#+-]+?)[`'\"]?(?: do| mean| work| in python| in coding| function| method| in programming)*", simple)
-    if found:
+    if simple in words:
+        return words[simple]
+    if found and not (simple.startswith("how") and find_recipe(simple, recipes, 0.9)):
         thing = re.sub(r" (function|method|do|mean|module|in python)$", "", found[1].strip()).strip()
         lesson = next((lesson for lesson in lessons if thing.rstrip("s") in [word.rstrip("s") for word in lesson["words"]]), None)
         if lesson and "." not in thing:
@@ -1070,7 +1275,9 @@ def reply(text, saved, save):
             note(f"looking up {thing}")
             return words[thing]
         original = re.search(re.escape(thing.split("(")[0]), text, re.I)
-        about = python_notes(original[0] if original else thing) if re.search(r"[.(]|function|method| do$", simple) or hasattr(builtins, thing) else ""
+        about = python_notes(original[0] if original else thing) if re.search(r"[.(_]|function|method| do$", simple) or hasattr(builtins, thing) else ""
+        if not about and "*" + thing in (load_reference() or reference):
+            about = list_module(thing) or reference["*" + thing][1]
         if about:
             note(f"reading Python's notes on {thing}")
             return about
@@ -1087,6 +1294,18 @@ def reply(text, saved, save):
     program = find_program(simple)[0]
     if program and not asks_how and not set(key_words(program["name"])) <= set(key_words(simple)):
         program = None
+    wants_exact = program and set(key_words(program["name"])) <= set(key_words(simple))
+    recipe = None if wants_exact and not asks_how else find_recipe(simple, recipes, 0.72 if asks_how or not re.search(r"\b(i|i'm|you|your|he|she|we)\b", simple) else 0.9)
+    if recipe and program and asks_how and wants_exact and len(program["name"].split()) > 1:
+        recipe = None
+    if recipe and lesson and not other and any(" " in word and word in simple and stem(word) for word in lesson["words"]):
+        recipe = program = None   # "how do i sort a list" is exactly what a lesson is about
+    if recipe and lesson and not other and not re.match(r"how (do|can|would|to)\b", simple) and not find_recipe(simple, recipes, 0.95):
+        recipe = None
+    if recipe:
+        note("remembering how")
+        last["program"] = None
+        return show(recipe["code"], f"Here's how to {recipe['name']}:")
     if lesson and not (program and len(set(key_words(simple)) & set(program["words"])) > 1):
         return teach(lesson)
 
@@ -1107,11 +1326,40 @@ def reply(text, saved, save):
         note("checking it for mistakes")
         last["program"] = program if isinstance(program, dict) else None
         return show(code, about + ":")
+    if re.search(r"\b(function|method|module|way|something|command) (that|to|for|which)\b", simple) or asks_how and re.search(r"\b(python|code|program|function|method)\b", simple):
+        close = search_reference(re.sub(r".*?\b(function|method|module|way|something|command) (that|to|for|which)\b", "", simple))
+        if close:
+            note("searching everything in Python")
+            return "These look close:\n\n" + "\n\n".join(f"{name}{reference[name][0]}\n{reference[name][1]}" for name in close)
     if wants:
         close = [option["name"] for option in program or [] if isinstance(option, dict)] if isinstance(program, list) else []
         start = "I don't know how to write that one yet. "
         return start + (f"The closest things I know are: {', '.join(close)}." if close else 'Say "what can you make" to see what I know.') + " You can also describe it in small steps, like \"ask for my name then print name 3 times\"."
     return None
+
+def options_for(word):
+    return [program["name"] for program in programs if word in program["words"]]
+
+def vague_answer(simple):
+    """When a message only says what kind of thing, like "a game", ask which one."""
+    kind = re.sub(r"^(?:(?:i'?m|i am|we'?re|just|maybe|probably|working on|making|building|coding|creating|i want|i need|let'?s|lets|make|build|code|create|do|play|write|me|to|a|an|some|my|new|cool|fun|simple|random|little|python|something|with|about|for)\b ?)+", "", simple).strip()
+    if re.fullmatch(r"(i'?m |i am |just |we'?re )?(coding|programming|code|coding something|coding stuff|coding rn|coding right now|writing code|making something|building something|a project|my project|project|coding a project)", simple):
+        return 'Nice, let\'s build something. What kind: a game, a website or a tool? Or type your code and I\'ll run it.'
+    if re.fullmatch(r"(video ?)?games?", kind):
+        return "What kind of game? I can make: " + ", ".join(options_for("game")) + '.\n\nI can make some that you tap and play on a web page too. Try "snake game in html".'
+    if re.fullmatch(r"(web ?)?(sites?|pages?)", kind):
+        return 'What\'s it about? Say something like "make a website about soccer with a list and a photo, black background".'
+    if re.fullmatch(r"(tools?|apps?|programs?|scripts?|things?|stuff)", kind):
+        return "What should it do? I can make things like a calculator, a to do list, a password generator, a budget tracker, a typing test or flashcards. You can also describe your own."
+    # One word that fits a lot of programs, like "random" or "sort"
+    asked = key_words(kind)
+    if len(asked) == 1 and kind == simple and simple != "nothing":
+        choices = options_for(asked[0])
+        exact = [name for name in choices if set(key_words(name)) <= set(asked)]
+        taught = any(simple.rstrip("s") == word.rstrip("s") for lesson in lessons for word in lesson["words"]) or simple in words
+        if len(choices) > 2 and not exact and not taught:
+            return "Which one? I can make: " + ", ".join(choices) + "."
+    return ""
 
 def what_it_made(code):
     """Code that prints nothing still did something, so say what."""

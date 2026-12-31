@@ -1,0 +1,1261 @@
+What Jarvis Codex knows about HTML5, and the CSS and JavaScript that go with it.
+  @@ tags     name | what it's for | example     (! in front means old, with what to use now)
+  @@ facts    names = what it means
+  @@ css      name | what it does | example
+  @@ how      ? what it does | other ways to ask, then the code
+  @@ page     name | words | what it is, then the whole page
+
+@@ tags
+html | holds the whole page. lang says which language it's in | <html lang="en">...</html>
+head | holds things about the page that you don't see on it, like the title and styles | <head><title>My page</title></head>
+title | is the name on the browser tab | <title>My page</title>
+body | holds everything you can see | <body><h1>Hi</h1></body>
+meta | tells the browser facts about the page | <meta name="viewport" content="width=device-width, initial-scale=1">
+link | connects a style sheet or an icon | <link rel="stylesheet" href="style.css">
+style | holds CSS for this page | <style>body { color: lime; }</style>
+script | runs JavaScript | <script>alert("hi")</script>
+noscript | shows when JavaScript is turned off | <noscript>Please turn on JavaScript.</noscript>
+base | sets the address that all links start from | <base href="https://example.com/">
+h1 | is the main heading. Use one per page | <h1>My page</h1>
+h2 | is a heading for a big section | <h2>About me</h2>
+h3 | is a smaller heading inside a section | <h3>My team</h3>
+h4 | is a smaller heading under an h3 | <h4>Players</h4>
+h5 | is a small heading under an h4 | <h5>Subs</h5>
+h6 | is the smallest heading | <h6>Notes</h6>
+p | is a paragraph | <p>Hello there!</p>
+br | starts a new line | <p>Line one<br>Line two</p>
+hr | draws a line between two topics | <hr>
+div | is a plain box for grouping things | <div class="card">...</div>
+span | wraps a few words so you can style them | <p>I am <span style="color:red">red</span></p>
+header | is the top part of a page or section | <header><h1>Goal Zone</h1></header>
+nav | holds the main links | <nav><a href="/">Home</a> <a href="/about">About</a></nav>
+main | holds the main content. Use one per page | <main>...</main>
+section | is a part of the page with its own heading | <section><h2>News</h2><p>...</p></section>
+article | is something that makes sense by itself, like a post | <article><h2>We won!</h2><p>...</p></article>
+aside | is side information, like a sidebar | <aside>Did you know?</aside>
+footer | is the bottom part of a page or section | <footer>Made by me</footer>
+address | holds contact information | <address>me@example.com</address>
+hgroup | groups a heading with its subtitle | <hgroup><h1>Jarvis</h1><p>A chatbot</p></hgroup>
+search | wraps a search box (it's one of the newest tags) | <search><input type="search"></search>
+a | is a link | <a href="https://example.com">Click here</a>
+strong | is for important text, usually bold | <strong>Don't touch</strong>
+em | is for stressed text, usually slanted | I <em>really</em> mean it
+b | makes text bold without meaning it's important | <b>bold</b>
+i | makes text slanted, like a title or a thought | <i>Titanic</i>
+u | underlines text | <u>underlined</u>
+s | crosses out text that isn't true anymore | <s>$20</s> $10
+small | is for small print | <small>Terms apply</small>
+mark | highlights text | <mark>remember this</mark>
+sub | puts text low, like in H2O | H<sub>2</sub>O
+sup | puts text high, like a power | 5<sup>2</sup>
+del | is text that was removed | <del>old</del>
+ins | is text that was added | <ins>new</ins>
+code | is a bit of code | <code>print("hi")</code>
+pre | keeps spaces and new lines just how you typed them | <pre>a  b</pre>
+kbd | is a key you press | Press <kbd>Enter</kbd>
+samp | is output from a computer | <samp>Done!</samp>
+var | is a variable in math or code | <var>x</var> + 1
+q | is a short quote | <q>Hello</q>
+blockquote | is a long quote | <blockquote>Practice makes progress.</blockquote>
+cite | is the name of a book, song or movie | <cite>Wonder</cite>
+abbr | is a short form, with the long one in title | <abbr title="HyperText Markup Language">HTML</abbr>
+dfn | is a word you're explaining | A <dfn>quasar</dfn> is...
+time | is a date or time computers can read too | <time datetime="2026-12-25">Christmas</time>
+data | gives text a value for computers | <data value="10">Ten</data>
+bdi | keeps names in other directions from messing up the text | <bdi>إيان</bdi>
+bdo | flips which way text goes | <bdo dir="rtl">backwards</bdo>
+ruby | shows how to say characters | <ruby>漢<rt>kan</rt></ruby>
+rt | is the small text on top inside ruby | <rt>kan</rt>
+rp | is a backup bracket for old browsers inside ruby | <rp>(</rp>
+wbr | marks where a long word may break | super<wbr>long<wbr>word
+ul | is a list with dots | <ul><li>One</li><li>Two</li></ul>
+ol | is a numbered list | <ol><li>First</li><li>Second</li></ol>
+li | is one thing in a list | <li>Pizza</li>
+menu | is a list of buttons, like a toolbar | <menu><li><button>Copy</button></li></menu>
+dl | is a list of words and their meanings | <dl><dt>HTML</dt><dd>What pages are made of</dd></dl>
+dt | is the word in a dl | <dt>HTML</dt>
+dd | is the meaning in a dl | <dd>What pages are made of</dd>
+table | is a table | <table><tr><th>Name</th></tr><tr><td>Sam</td></tr></table>
+caption | is the title of a table | <caption>Top scorers</caption>
+thead | is the top rows of a table | <thead><tr><th>Name</th></tr></thead>
+tbody | is the main rows of a table | <tbody><tr><td>Sam</td></tr></tbody>
+tfoot | is the bottom rows of a table, like totals | <tfoot><tr><td>Total</td></tr></tfoot>
+tr | is one row of a table | <tr><td>Sam</td><td>3</td></tr>
+th | is a heading cell | <th>Goals</th>
+td | is a normal cell | <td>3</td>
+colgroup | groups columns so you can style them | <colgroup><col span="2"></colgroup>
+col | is a column inside colgroup | <col style="background:navy">
+img | shows a picture. alt describes it for people who can't see it | <img src="dog.jpg" alt="A husky in snow" width="300">
+picture | picks the best picture for the screen | <picture><source srcset="big.jpg" media="(min-width:800px)"><img src="small.jpg" alt="A beach"></picture>
+source | gives a file to picture, video or audio | <source src="song.mp3" type="audio/mpeg">
+figure | holds a picture with a caption | <figure><img src="cat.jpg" alt="A cat"><figcaption>My cat</figcaption></figure>
+figcaption | is the caption of a figure | <figcaption>My cat</figcaption>
+video | plays a video | <video src="goal.mp4" controls width="400"></video>
+audio | plays sound | <audio src="song.mp3" controls></audio>
+track | adds subtitles to a video | <track kind="captions" src="en.vtt" srclang="en" label="English">
+iframe | shows another page inside yours | <iframe src="https://example.com" title="Example"></iframe>
+embed | puts in outside content. iframe or video is usually better | <embed src="file.pdf" type="application/pdf">
+object | puts in outside content with a backup | <object data="file.pdf" type="application/pdf">No PDF viewer</object>
+canvas | is a blank space you draw on with JavaScript, great for games | <canvas id="game" width="300" height="200"></canvas>
+svg | draws sharp shapes right in the page | <svg width="100" height="100"><circle cx="50" cy="50" r="40" fill="lime"/></svg>
+math | shows real math symbols | <math><mfrac><mn>1</mn><mn>2</mn></mfrac></math>
+map | makes parts of a picture clickable | <map name="m"><area shape="rect" coords="0,0,50,50" href="/a" alt="A"></map>
+area | is one clickable part of a map | <area shape="circle" coords="50,50,20" href="/b" alt="B">
+form | groups boxes that get sent together | <form><input name="name"><button>Send</button></form>
+input | is a box or control. type decides which kind | <input type="text" name="name" placeholder="Your name">
+label | says what an input is for, and clicking it selects the input | <label>Name <input name="name"></label>
+button | is a button | <button type="button" onclick="alert('Hi')">Click</button>
+textarea | is a big box for long text | <textarea name="message" rows="4"></textarea>
+select | is a dropdown | <select name="size"><option>Small</option><option>Big</option></select>
+option | is one choice in a dropdown | <option value="s">Small</option>
+optgroup | groups choices in a dropdown | <optgroup label="Fruit"><option>Apple</option></optgroup>
+datalist | gives an input suggestions | <input list="teams"><datalist id="teams"><option value="PSG"></datalist>
+fieldset | puts a border around part of a form | <fieldset><legend>Address</legend>...</fieldset>
+legend | is the title of a fieldset | <legend>Address</legend>
+output | shows a result you worked out | <output id="total">0</output>
+progress | is a progress bar | <progress value="70" max="100"></progress>
+meter | shows how full or good something is | <meter value="0.6">60%</meter>
+details | hides things until you click | <details><summary>Spoiler</summary>He wins.</details>
+summary | is the part of details you click | <summary>Spoiler</summary>
+dialog | is a popup box | <dialog id="box">Hi!</dialog><button onclick="box.showModal()">Open</button>
+template | holds HTML that JavaScript copies later | <template id="card"><div class="card"></div></template>
+slot | is a spot to fill in a web component | <slot name="title"></slot>
+!center | centered things | CSS: text-align: center
+!font | changed the font and color | CSS: font-family, font-size and color
+!marquee | made text slide across the screen | CSS animations. Ask me for "moving text in html"
+!blink | made text blink | CSS animations
+!big | made text bigger | CSS: font-size
+!strike | crossed out text | <s> or <del>
+!tt | made typewriter text | <code>
+!acronym | was for short forms | <abbr>
+!applet | ran Java in a page | JavaScript or <canvas>
+!frame | split the window into pages | <iframe>, or CSS grid
+!frameset | split the window into pages | CSS grid
+!noframes | was a backup for frames | nothing, frames are gone
+!basefont | set the font for the page | CSS on body
+!dir | was a list | <ul>
+!param | gave settings to object | attributes on the tag itself
+
+@@ facts
+html, html5 = HTML is what web pages are made of. HTML5 is the modern version, with video, canvas, better forms and tags that say what they are, like header and nav.
+tag, tags, html tag = A tag is a word in angle brackets, like <p>. Most come in pairs: <p> opens it and </p> closes it.
+element, elements, html element = An element is a tag plus everything inside it.
+attribute, attributes = Attributes are extra settings in the opening tag, like href in <a href="...">.
+void tag, self closing tag, void element = Void tags have nothing inside, so they don't get closed: area, base, br, col, embed, hr, img, input, link, meta, source, track and wbr.
+doctype, <!doctype html> = <!DOCTYPE html> goes on the first line. It tells the browser to use modern rules.
+semantic html, semantics, semantic tags = Semantic HTML means using tags that say what something is, like nav, main and article, instead of div for everything. It helps search engines and people using screen readers.
+block and inline, inline vs block, block element, inline element = Block things, like div and p, take a whole line. Inline things, like span and a, sit inside the text.
+class attribute, class vs id, id attribute, id vs class = class can be on many tags, and CSS finds it with a dot: .card. id has to be one of a kind, and CSS finds it with #menu.
+href = href is where a link goes. #name jumps to something on the same page, and mailto: opens an email.
+src = src is the address of a picture, video, sound or script.
+alt, alt text = alt describes a picture for people who can't see it, and shows if the picture doesn't load. Leave it empty (alt="") if it's only decoration.
+placeholder = placeholder is the grey hint inside an empty box. It doesn't replace a label.
+required = required means the form can't be sent until the box is filled in.
+disabled, readonly = disabled turns a control off, and it isn't sent with the form. readonly can't be changed, but it is sent.
+data attribute, data-* attributes, data- = data- attributes hold your own information, like data-score="5". JavaScript reads it with element.dataset.score.
+aria, aria-label, accessibility, a11y = Accessibility means everyone can use your page. Use real buttons and labels, write alt text, keep enough contrast, and add aria-label when a button only has an icon.
+input types, types of input, input type = text, password, email, number, tel, url, search, date, time, datetime-local, month, week, color, range, checkbox, radio, file, hidden, submit, reset and button. Phones even change their keyboard to match.
+viewport, viewport meta = The viewport line makes your page fit phones: <meta name="viewport" content="width=device-width, initial-scale=1">. Without it, everything looks tiny.
+favicon = A favicon is the little picture on the browser tab. Put this in the head: <link rel="icon" href="icon.png">
+seo = SEO means helping search engines find your page: a clear title, a meta description, real headings and pages that load fast.
+entities, html entities, special characters, &amp;, &nbsp; = Some letters need a code: &lt; is <, &gt; is >, &amp; is &, &copy; is ©, and &nbsp; is a space that never breaks.
+global attributes = These work on every tag: id, class, style, title, lang, dir, hidden, tabindex, contenteditable, draggable, data-* and more.
+dom, document object model = The DOM is the browser's live version of your page. JavaScript changes the page by changing the DOM.
+event, events, event listener, onclick = Events are things that happen, like click, input, submit, keydown and scroll. Listen for them with element.addEventListener("click", ...).
+defer, async script, where to put script = Put <script src="app.js" defer></script> in the head. defer waits until the page is ready before it runs.
+local storage, localstorage = localStorage saves small text in the browser: localStorage.setItem("best", 25) and localStorage.getItem("best"). That's how I remember you.
+web component, web components, custom element = Web components are your own tags, like <score-card>, made with JavaScript.
+box model, css box model = Every element is a box: the content, then padding, then the border, then margin outside. box-sizing: border-box makes width include the padding and border.
+selector, selectors, css selector = Selectors pick what to style: p for a tag, .card for a class, #menu for an id, nav a for links in nav, a:hover while the mouse is on it, and li:first-child for the first one.
+specificity = When two CSS rules disagree, the more specific one wins: id beats class, class beats tag. If they tie, the later one wins.
+flexbox vs grid, grid vs flexbox = Flexbox lines things up in one direction. Grid does rows and columns together. Lots of pages use both.
+px vs rem, rem, em unit, css units, vh, vw = px is a fixed size. rem goes by the page's text size, so it grows if someone needs bigger text. % goes by the parent, and vw and vh go by the screen.
+pseudo class, pseudo element, ::before, ::after = Pseudo classes are states, like :hover and :focus. Pseudo elements are extra parts, like ::before and ::after, which add something around the content.
+responsive design, responsive, mobile friendly = Responsive pages fit every screen. Use the viewport line, flexible sizes, flexbox or grid, and @media rules.
+
+@@ css
+color | sets the text color | p { color: lime; }
+background | sets the color or picture behind something | body { background: black; }
+background-image | puts a picture behind something | header { background-image: url("sky.jpg"); background-size: cover; }
+font-family | sets the font | body { font-family: "Times New Roman", serif; }
+font-size | sets how big text is | h1 { font-size: 3rem; }
+font-weight | sets how thick text is | b { font-weight: 700; }
+font-style | makes text slanted | em { font-style: italic; }
+text-align | puts text left, center or right | h1 { text-align: center; }
+text-decoration | adds or removes underlines | a { text-decoration: none; }
+text-transform | changes capitals | h1 { text-transform: uppercase; }
+text-shadow | puts a shadow or glow behind text | h1 { text-shadow: 0 0 10px lime; }
+letter-spacing | sets the space between letters | h1 { letter-spacing: 4px; }
+line-height | sets the space between lines | p { line-height: 1.6; }
+white-space | decides if spaces and new lines are kept | pre { white-space: pre-wrap; }
+margin | is the space outside something | h1 { margin: 20px; }
+padding | is the space inside something, around its content | .card { padding: 16px; }
+border | draws a line around something | .card { border: 2px solid lime; }
+border-radius | rounds the corners. 50% makes a circle | img { border-radius: 50%; }
+outline | is a line outside the border. Don't remove it from things you can tab to | button:focus { outline: 3px solid gold; }
+box-shadow | puts a shadow behind a box | .card { box-shadow: 0 4px 12px #0008; }
+box-sizing | decides if padding counts in the width | * { box-sizing: border-box; }
+width | sets how wide something is | img { width: 100%; }
+height | sets how tall something is | header { height: 200px; }
+max-width | stops something from getting too wide | main { max-width: 700px; margin: auto; }
+min-height | makes something at least this tall | body { min-height: 100vh; }
+aspect-ratio | keeps a shape, like 16 / 9 | video { aspect-ratio: 16 / 9; }
+object-fit | decides how a picture fills its box | img { object-fit: cover; }
+display | decides how something lays out: block, inline, flex, grid or none | nav { display: flex; }
+flex | lets a thing grow and shrink inside a flexbox | .main { flex: 1; }
+flex-direction | puts flex things in a row or a column | .menu { flex-direction: column; }
+flex-wrap | lets flex things move to the next line | .cards { flex-wrap: wrap; }
+justify-content | spaces things along the main direction | nav { display: flex; justify-content: space-between; }
+align-items | lines things up across the main direction | nav { display: flex; align-items: center; }
+gap | puts space between flex or grid things | .cards { gap: 16px; }
+grid-template-columns | sets the columns of a grid | .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+grid-column | makes something cover several columns | .wide { grid-column: span 2; }
+place-items | centers things in a grid | body { display: grid; place-items: center; }
+position | decides how something is placed: static, relative, absolute, fixed or sticky | nav { position: sticky; top: 0; }
+top | moves a positioned thing from the top. right, bottom and left work the same | .badge { position: absolute; top: 0; right: 0; }
+z-index | decides what's in front | nav { z-index: 10; }
+overflow | decides what happens to things that don't fit | .box { overflow: auto; }
+opacity | makes something see through, from 0 to 1 | img { opacity: 0.5; }
+visibility | hides something but keeps its space | .secret { visibility: hidden; }
+float | puts something to the side with text around it | img { float: left; }
+cursor | changes the mouse pointer | button { cursor: pointer; }
+transform | moves, turns or resizes something | .card:hover { transform: scale(1.05) rotate(2deg); }
+transition | makes changes smooth | button { transition: background 0.3s; }
+animation | plays a @keyframes animation | .ball { animation: bounce 1s infinite; }
+@keyframes | says the steps of an animation | @keyframes bounce { 50% { transform: translateY(-40px); } }
+@media | uses different styles on different screens | @media (max-width: 600px) { nav { flex-direction: column; } }
+filter | adds effects like blur or black and white | img { filter: grayscale(1); }
+backdrop-filter | blurs what's behind something, like glass | .glass { backdrop-filter: blur(10px); }
+clip-path | cuts something into a shape | img { clip-path: circle(40%); }
+list-style | changes or removes the dots in a list | ul { list-style: none; }
+scroll-behavior | makes jumps scroll smoothly | html { scroll-behavior: smooth; }
+accent-color | colors checkboxes and sliders | input { accent-color: lime; }
+calc | does math in CSS | main { width: calc(100% - 40px); }
+var | uses a CSS variable | :root { --main: lime; } h1 { color: var(--main); }
+linear-gradient | blends colors | body { background: linear-gradient(black, darkgreen); }
+user-select | stops text from being selected | button { user-select: none; }
+pointer-events | makes clicks go through something | .overlay { pointer-events: none; }
+
+@@ how
+? make a button | clickable button, button that does something
+<button type="button" onclick="this.textContent = 'You clicked me!'">Click me</button>
+
+? make a link | hyperlink, open in a new tab, link to another page, link to a website
+<a href="https://example.com">Go there</a>
+<a href="https://example.com" target="_blank" rel="noopener">Open in a new tab</a>
+<a href="mailto:me@example.com">Email me</a>
+
+? add an image | picture, photo, show an image, insert an image
+<img src="photo.jpg" alt="What's in the photo" width="300">
+
+? jump to a part of the page | anchor link, scroll to a section, table of contents
+<a href="#players">Go to the players</a>
+<div style="height: 600px"></div>
+<h2 id="players">Players</h2>
+
+? make a list | bullet points, numbered list, bulleted list
+<ul>
+  <li>Pizza</li>
+  <li>Soccer</li>
+</ul>
+<ol>
+  <li>First</li>
+  <li>Second</li>
+</ol>
+
+? make a table | rows and columns, data table
+<table border="1">
+  <caption>Top scorers</caption>
+  <tr><th>Name</th><th>Goals</th></tr>
+  <tr><td>Sam</td><td>3</td></tr>
+  <tr><td>Alex</td><td>9</td></tr>
+</table>
+
+? merge table cells | colspan, rowspan, combine cells
+<table border="1">
+  <tr><th colspan="2">Both columns</th></tr>
+  <tr><td rowspan="2">Two rows</td><td>A</td></tr>
+  <tr><td>B</td></tr>
+</table>
+
+? make a form | contact form, input form, submit a form
+<form onsubmit="event.preventDefault(); done.textContent = 'Thanks, ' + this.person.value + '!'">
+  <label>Name <input name="person" required></label><br>
+  <label>Email <input name="email" type="email" required></label><br>
+  <label>Message <textarea name="message"></textarea></label><br>
+  <button>Send</button>
+</form>
+<p id="done"></p>
+
+? use every kind of input | input types, date picker, color picker, slider, checkbox, radio buttons, file upload
+<label>Date <input type="date"></label><br>
+<label>Color <input type="color" value="#00ff00"></label><br>
+<label>Slider <input type="range" min="0" max="10"></label><br>
+<label>Number <input type="number" min="1" max="99"></label><br>
+<label><input type="checkbox"> Yes, I agree</label><br>
+<label><input type="radio" name="side" value="left"> Left</label>
+<label><input type="radio" name="side" value="right"> Right</label><br>
+<label>File <input type="file" accept="image/*"></label>
+
+? make a dropdown | select box, choose from a list, drop down
+<label>Team
+  <select onchange="picked.textContent = this.value">
+    <option value="">Pick one</option>
+    <option>PSG</option>
+    <option>Lyon</option>
+  </select>
+</label>
+<p id="picked"></p>
+
+? make a search box with suggestions | autocomplete, datalist, search bar
+<input type="search" list="teams" placeholder="Search teams">
+<datalist id="teams">
+  <option value="PSG">
+  <option value="Lyon">
+  <option value="Nice">
+</datalist>
+
+? add a video | play a video, video player, youtube video, embed youtube
+<video src="goal.mp4" controls width="400" poster="cover.jpg"></video>
+<!-- YouTube: press Share, then Embed, and paste what it gives you, like -->
+<iframe width="400" height="225" src="https://www.youtube.com/embed/VIDEO_ID" title="My video" allowfullscreen></iframe>
+
+? add music | play audio, sound, play a sound when clicked
+<audio src="song.mp3" controls></audio>
+<button onclick="new Audio('pop.mp3').play()">Pop!</button>
+
+? make a beep | sound without a file, play a note, web audio
+<button onclick="beep(440)">Low</button>
+<button onclick="beep(880)">High</button>
+<script>
+function beep(pitch) {
+  const audio = new AudioContext();
+  const sound = audio.createOscillator();
+  sound.frequency.value = pitch;
+  sound.connect(audio.destination);
+  sound.start();
+  sound.stop(audio.currentTime + 0.3);
+}
+</script>
+
+? center something | center a div, middle of the page, center text, center an image
+<style>
+  body { min-height: 90vh; display: grid; place-items: center; }
+</style>
+<div>Right in the middle</div>
+
+? change the background color | background, page color, dark background
+<style>
+  body { background: black; color: lime; }
+</style>
+<h1>Dark mode</h1>
+
+? make a gradient background | blend colors, gradient
+<style>
+  body { min-height: 100vh; margin: 0; background: linear-gradient(45deg, purple, orange); color: white; }
+</style>
+<h1>Pretty</h1>
+
+? add css to html | connect a stylesheet, link css, style a page, where does css go
+<!-- 1. A file, best for big sites -->
+<link rel="stylesheet" href="style.css">
+<!-- 2. In the page -->
+<style>h1 { color: tomato; }</style>
+<!-- 3. On one tag -->
+<h1 style="text-align: center">Hello</h1>
+
+? add javascript to html | connect a script, link javascript, script tag
+<p id="text">Before</p>
+<script>
+  document.getElementById("text").textContent = "JavaScript was here";
+</script>
+<!-- or from a file: <script src="app.js" defer></script> -->
+
+? make a navigation bar | navbar, menu bar, nav bar, header menu
+<style>
+  nav { display: flex; gap: 20px; background: #111; padding: 14px; position: sticky; top: 0; }
+  nav a { color: lime; text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+</style>
+<nav>
+  <a href="#home">Home</a>
+  <a href="#news">News</a>
+  <a href="#about">About</a>
+</nav>
+
+? make a hamburger menu | mobile menu, menu that opens, phone menu
+<style>
+  nav { display: none; flex-direction: column; gap: 10px; padding: 10px; }
+  nav.open { display: flex; }
+</style>
+<button aria-label="Menu" onclick="menu.classList.toggle('open')">&#9776;</button>
+<nav id="menu"><a href="#">Home</a><a href="#">News</a><a href="#">About</a></nav>
+
+? make cards | card layout, card grid, boxes side by side
+<style>
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+  .card { border: 1px solid #888; border-radius: 12px; padding: 16px; }
+</style>
+<div class="cards">
+  <div class="card"><h3>One</h3><p>First card</p></div>
+  <div class="card"><h3>Two</h3><p>Second card</p></div>
+  <div class="card"><h3>Three</h3><p>Third card</p></div>
+</div>
+
+? put things side by side | columns, two columns, flexbox, next to each other
+<style>
+  .row { display: flex; gap: 20px; }
+  .row > div { flex: 1; background: #ddd; color: #000; padding: 20px; }
+</style>
+<div class="row"><div>Left</div><div>Right</div></div>
+
+? make a grid | css grid, grid layout
+<style>
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .grid div { background: seagreen; padding: 20px; }
+  .wide { grid-column: span 2; }
+</style>
+<div class="grid"><div class="wide">1</div><div>2</div><div>3</div><div>4</div><div>5</div></div>
+
+? make it work on phones | responsive page, mobile friendly, media query
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  .row { display: flex; gap: 12px; }
+  @media (max-width: 600px) { .row { flex-direction: column; } }
+</style>
+<div class="row"><p>These stack</p><p>on small screens</p></div>
+
+? make a hover effect | change on hover, mouse over, button hover
+<style>
+  button { padding: 12px 24px; background: seagreen; color: white; border: 0; border-radius: 8px; transition: 0.2s; }
+  button:hover { background: limegreen; transform: scale(1.1); }
+</style>
+<button>Hover me</button>
+
+? animate something | css animation, keyframes, bounce, spin, fade in
+<style>
+  .ball { width: 40px; height: 40px; border-radius: 50%; background: tomato; margin-top: 80px; animation: bounce 0.6s infinite alternate; }
+  @keyframes bounce { to { transform: translateY(-70px); } }
+</style>
+<div class="ball"></div>
+
+? make moving text | marquee, scrolling text, sliding text, ticker
+<style>
+  .slide { overflow: hidden; white-space: nowrap; }
+  .slide span { display: inline-block; animation: slide 8s linear infinite; }
+  @keyframes slide { from { transform: translateX(100vw); } to { transform: translateX(-100%); } }
+</style>
+<div class="slide"><span>Breaking news: this text is moving!</span></div>
+
+? make a loading spinner | spinner, loader, loading circle
+<style>
+  .spin { width: 40px; height: 40px; border: 5px solid #ccc; border-top-color: lime; border-radius: 50%; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(1turn); } }
+</style>
+<div class="spin" role="status" aria-label="Loading"></div>
+
+? make text glow | neon text, glowing text, text shadow
+<style>
+  body { background: black; }
+  h1 { color: lime; text-shadow: 0 0 8px lime, 0 0 30px green; }
+</style>
+<h1>NEON</h1>
+
+? use a different font | custom font, google fonts, change the font
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<style>
+  h1 { font-family: "Press Start 2P", monospace; }
+</style>
+<h1>Game font</h1>
+
+? round the corners | circle image, rounded button, make a circle
+<style>
+  .round { border: 2px solid lime; border-radius: 16px; padding: 12px; }
+  .circle { width: 80px; height: 80px; border-radius: 50%; background: tomato; }
+</style>
+<div class="round">Rounded</div>
+<div class="circle"></div>
+
+? make a popup | modal, dialog, popup box, alert box
+<dialog id="box">
+  <p>Hello from the popup!</p>
+  <button onclick="box.close()">Close</button>
+</dialog>
+<button onclick="box.showModal()">Open it</button>
+
+? hide and show something | show more, toggle, accordion, spoiler, collapsible, faq
+<details>
+  <summary>Click for the answer</summary>
+  <p>It was the goalie.</p>
+</details>
+<button onclick="secret.hidden = !secret.hidden">Show or hide</button>
+<p id="secret" hidden>Now you see me</p>
+
+? make tabs | tabbed content, tab menu
+<div>
+  <button onclick="show('news')">News</button>
+  <button onclick="show('team')">Team</button>
+</div>
+<section class="tab" id="news">We won again.</section>
+<section class="tab" id="team" hidden>Eleven players.</section>
+<script>
+function show(id) {
+  document.querySelectorAll(".tab").forEach(tab => tab.hidden = tab.id !== id);
+}
+</script>
+
+? make an image slider | slideshow, carousel, image gallery
+<style>
+  .slides { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; }
+  .slides div { flex: 0 0 100%; height: 160px; scroll-snap-align: start; display: grid; place-items: center; font-size: 2rem; color: white; }
+</style>
+<div class="slides">
+  <div style="background: tomato">1</div>
+  <div style="background: seagreen">2</div>
+  <div style="background: royalblue">3</div>
+</div>
+
+? make a dark mode button | dark mode, theme switch, light and dark
+<style>
+  body { background: white; color: black; transition: 0.3s; }
+  body.dark { background: black; color: lime; }
+</style>
+<button onclick="document.body.classList.toggle('dark')">Dark mode</button>
+<p>Try it.</p>
+
+? count clicks | counter button, click counter, add one when clicked
+<button onclick="count.textContent = Number(count.textContent) + 1">Goals: <span id="count">0</span></button>
+
+? get what someone typed | read an input, use input value, say hello to a name
+<input id="person" placeholder="Your name">
+<button onclick="hello.textContent = 'Hi ' + person.value + '!'">Say hi</button>
+<p id="hello"></p>
+
+? change the page with javascript | dom, change text, add an element, create element
+<ul id="list"></ul>
+<button onclick="add()">Add</button>
+<script>
+function add() {
+  const item = document.createElement("li");
+  item.textContent = "Thing " + (list.children.length + 1);
+  list.append(item);
+}
+</script>
+
+? react to the keyboard | key press, keydown, arrow keys
+<p id="key">Press a key</p>
+<script>
+document.addEventListener("keydown", event => {
+  document.getElementById("key").textContent = "You pressed " + event.key;
+});
+</script>
+
+? make a countdown | timer, count down, countdown timer
+<h1 id="time">10</h1>
+<script>
+let left = 10;
+const timer = setInterval(() => {
+  left--;
+  document.getElementById("time").textContent = left || "Go!";
+  if (left === 0) clearInterval(timer);
+}, 1000);
+</script>
+
+? show the time | clock, live clock, digital clock
+<h1 id="clock"></h1>
+<script>
+const tick = () => document.getElementById("clock").textContent = new Date().toLocaleTimeString();
+tick();
+setInterval(tick, 1000);
+</script>
+
+? save something in the browser | localstorage, remember after refresh, save data
+<p>Visits: <span id="visits"></span></p>
+<script>
+try {
+  const visits = Number(localStorage.getItem("visits") || 0) + 1;
+  localStorage.setItem("visits", visits);
+  document.getElementById("visits").textContent = visits;
+} catch {
+  document.getElementById("visits").textContent = "saving is off in this preview";
+}
+</script>
+
+? load data from a website | fetch, get json, use an api
+<button onclick="load()">Load</button>
+<pre id="result"></pre>
+<script>
+async function load() {
+  try {
+    const answer = await fetch("https://api.github.com/users/octocat");
+    const person = await answer.json();
+    result.textContent = person.name;
+  } catch (error) {
+    result.textContent = "Couldn't load it: " + error.message;
+  }
+}
+</script>
+
+? draw on a canvas | canvas, draw shapes, draw a circle, draw a line
+<canvas id="art" width="300" height="200" style="background: black"></canvas>
+<script>
+const pen = document.getElementById("art").getContext("2d");
+pen.fillStyle = "lime";
+pen.fillRect(20, 20, 80, 50);
+pen.beginPath();
+pen.arc(200, 100, 40, 0, Math.PI * 2);
+pen.fillStyle = "tomato";
+pen.fill();
+pen.strokeStyle = "white";
+pen.beginPath();
+pen.moveTo(20, 180);
+pen.lineTo(280, 180);
+pen.stroke();
+pen.font = "20px serif";
+pen.fillText("Hello", 20, 120);
+</script>
+
+? move something on a canvas | canvas animation, game loop, requestanimationframe
+<canvas id="game" width="300" height="150" style="background: black"></canvas>
+<script>
+const screen2d = document.getElementById("game").getContext("2d");
+let x = 20, speed = 3;
+function frame() {
+  screen2d.clearRect(0, 0, 300, 150);
+  screen2d.fillStyle = "lime";
+  screen2d.fillRect(x, 60, 30, 30);
+  x += speed;
+  if (x < 0 || x > 270) speed = -speed;
+  requestAnimationFrame(frame);
+}
+frame();
+</script>
+
+? draw with svg | svg shapes, make an icon, star, vector
+<svg width="220" height="120" viewBox="0 0 220 120">
+  <circle cx="50" cy="60" r="35" fill="tomato"/>
+  <rect x="100" y="30" width="50" height="60" rx="8" fill="seagreen"/>
+  <polygon points="190,25 200,55 215,95 165,95 180,55" fill="gold"/>
+  <text x="10" y="115" fill="gray">shapes</text>
+</svg>
+
+? drag and drop | draggable, move things with the mouse
+<style>.box { width: 80px; height: 80px; border: 2px dashed gray; display: inline-block; }</style>
+<div class="box" ondragover="event.preventDefault()" ondrop="this.append(ball)"><span id="ball" draggable="true">&#9917;</span></div>
+<div class="box" ondragover="event.preventDefault()" ondrop="this.append(ball)"></div>
+
+? make a progress bar | loading bar, percent bar
+<progress id="bar" value="0" max="100"></progress>
+<script>
+const bar = document.getElementById("bar");
+setInterval(() => bar.value = (bar.value + 2) % 101, 60);
+</script>
+
+? make a sticky header | stay at the top, fixed header
+<style>
+  header { position: sticky; top: 0; background: black; color: lime; padding: 10px; }
+</style>
+<header>I stay here</header>
+<p style="height: 1000px">Scroll down</p>
+
+? put text on top of an image | text over image, overlay, hero image
+<style>
+  .hero { position: relative; height: 200px; background: linear-gradient(#0a3, #021); }
+  .hero h1 { position: absolute; bottom: 10px; left: 20px; color: white; }
+</style>
+<div class="hero"><h1>On top</h1></div>
+
+? add a comment | html comment, css comment, comment out
+<!-- This is an HTML comment. Nobody sees it on the page -->
+<style>
+  /* This is a CSS comment */
+</style>
+<p>Only this shows.</p>
+
+? add social preview tags | meta tags, open graph, description, seo tags
+<title>Goal Zone</title>
+<meta name="description" content="Soccer news and scores">
+<meta property="og:title" content="Goal Zone">
+<meta property="og:image" content="https://example.com/cover.jpg">
+
+? use css variables | custom properties, reuse a color
+<style>
+  :root { --main: lime; }
+  h1 { color: var(--main); }
+  button { border: 2px solid var(--main); }
+</style>
+<h1>Same color</h1>
+<button>everywhere</button>
+
+? make my own tag | custom element, web component
+<score-card team="PSG" goals="3"></score-card>
+<script>
+customElements.define("score-card", class extends HTMLElement {
+  connectedCallback() {
+    this.textContent = `${this.getAttribute("team")}: ${this.getAttribute("goals")}`;
+  }
+});
+</script>
+
+? make a page skeleton | basic html page, html template, start an html file, boilerplate, structure of an html page
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My page</title>
+</head>
+<body>
+  <h1>Hello!</h1>
+</body>
+</html>
+
+@@ page | calculator | math buttons add | A calculator page
+<style>
+  body { background: #111; display: grid; place-items: center; min-height: 95vh; margin: 0; font-family: sans-serif; }
+  .calc { width: 240px; }
+  output { display: block; background: #000; color: lime; font-size: 2rem; text-align: right; padding: 12px; overflow: hidden; }
+  .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+  button { padding: 16px 0; font-size: 1.2rem; border: 0; border-radius: 8px; background: #333; color: white; }
+</style>
+<div class="calc">
+  <output id="show">0</output>
+  <div class="keys" id="keys"></div>
+</div>
+<script>
+const show = document.getElementById("show");
+let first = null, sign = null, fresh = true;
+const math = { "+": (a, b) => a + b, "-": (a, b) => a - b, "×": (a, b) => a * b, "÷": (a, b) => a / b };
+
+function press(key) {
+  if (key === "C") {
+    show.textContent = "0"; first = sign = null; fresh = true;
+  } else if (/[\d.]/.test(key)) {
+    if (key === "." && !fresh && show.textContent.includes(".")) return;
+    show.textContent = fresh ? key : show.textContent + key;
+    fresh = false;
+  } else {
+    const now = Number(show.textContent);
+    if (sign && !fresh) show.textContent = +math[sign](first, now).toFixed(8);
+    first = Number(show.textContent);
+    sign = key === "=" ? null : key;
+    fresh = true;
+  }
+}
+for (const key of "789÷456×123-C0.+=") {
+  const button = document.createElement("button");
+  button.textContent = key;
+  button.onclick = () => press(key);
+  document.getElementById("keys").append(button);
+}
+</script>
+
+@@ page | to do list | todo tasks checklist | A to do list page
+<style>
+  body { font-family: sans-serif; max-width: 400px; margin: 30px auto; padding: 0 16px; }
+  li { padding: 8px; cursor: pointer; }
+  .done { text-decoration: line-through; opacity: 0.5; }
+</style>
+<h1>To do</h1>
+<form id="form"><input id="task" placeholder="What's next?" required> <button>Add</button></form>
+<ul id="tasks"></ul>
+<script>
+document.getElementById("form").addEventListener("submit", event => {
+  event.preventDefault();
+  const box = document.getElementById("task");
+  const item = document.createElement("li");
+  item.textContent = box.value;
+  item.onclick = () => item.classList.toggle("done");
+  document.getElementById("tasks").append(item);
+  box.value = "";
+});
+</script>
+
+@@ page | tic tac toe | game board x o two player | Tic tac toe for two players
+<style>
+  body { font-family: sans-serif; text-align: center; background: #111; color: lime; }
+  #board { display: inline-grid; grid-template-columns: repeat(3, 80px); gap: 6px; }
+  #board button { height: 80px; font-size: 2.5rem; background: #222; color: lime; border: 0; border-radius: 8px; }
+</style>
+<h2 id="info">X goes first</h2>
+<div id="board"></div>
+<p><button onclick="start()">New game</button></p>
+<script>
+const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const board = document.getElementById("board"), info = document.getElementById("info");
+let turn, over;
+function start() {
+  turn = "X"; over = false; info.textContent = "X goes first"; board.innerHTML = "";
+  for (let i = 0; i < 9; i++) {
+    const spot = document.createElement("button");
+    spot.onclick = () => play(spot);
+    board.append(spot);
+  }
+}
+function play(spot) {
+  if (over || spot.textContent) return;
+  spot.textContent = turn;
+  const marks = [...board.children].map(b => b.textContent);
+  if (lines.some(line => line.every(i => marks[i] === turn))) { over = true; info.textContent = turn + " wins!"; return; }
+  if (marks.every(Boolean)) { over = true; info.textContent = "Tie!"; return; }
+  turn = turn === "X" ? "O" : "X";
+  info.textContent = turn + "'s turn";
+}
+start();
+</script>
+
+@@ page | snake game | apple arrow keys canvas | Snake, with arrow keys or buttons
+<style>
+  body { background: #111; color: lime; text-align: center; font-family: sans-serif; }
+  canvas { background: black; border: 2px solid lime; }
+  button { font-size: 1.4rem; padding: 10px 18px; }
+</style>
+<p>Score: <span id="score">0</span></p>
+<canvas id="game" width="300" height="300"></canvas>
+<p><button onclick="turn(-1,0)">&#9664;</button> <button onclick="turn(0,-1)">&#9650;</button> <button onclick="turn(0,1)">&#9660;</button> <button onclick="turn(1,0)">&#9654;</button></p>
+<script>
+const pen = document.getElementById("game").getContext("2d"), size = 15, cells = 20;
+let snake, way, next, apple, score;
+function reset() {
+  snake = [{ x: 5, y: 10 }]; way = next = { x: 1, y: 0 }; score = 0; place();
+}
+function place() {
+  do apple = { x: Math.floor(Math.random() * cells), y: Math.floor(Math.random() * cells) };
+  while (snake.some(part => part.x === apple.x && part.y === apple.y));
+}
+function turn(x, y) { if (x !== -way.x || y !== -way.y) next = { x, y }; }
+document.addEventListener("keydown", event => {
+  const ways = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  if (ways[event.key]) { event.preventDefault(); turn(...ways[event.key]); }
+});
+function step() {
+  way = next;
+  const head = { x: snake[0].x + way.x, y: snake[0].y + way.y };
+  const crash = head.x < 0 || head.y < 0 || head.x >= cells || head.y >= cells || snake.some(part => part.x === head.x && part.y === head.y);
+  if (crash) reset();
+  else {
+    snake.unshift(head);
+    if (head.x === apple.x && head.y === apple.y) { score++; place(); } else snake.pop();
+  }
+  document.getElementById("score").textContent = score;
+  pen.clearRect(0, 0, 300, 300);
+  pen.fillStyle = "lime";
+  snake.forEach(part => pen.fillRect(part.x * size, part.y * size, size - 1, size - 1));
+  pen.fillStyle = "red";
+  pen.fillRect(apple.x * size, apple.y * size, size - 1, size - 1);
+}
+reset();
+setInterval(step, 130);
+</script>
+
+@@ page | pong game | paddle ball canvas arcade tennis | Pong against the computer
+<style>
+  body { background: #111; color: lime; text-align: center; font-family: sans-serif; }
+  canvas { background: black; max-width: 100%; touch-action: none; }
+</style>
+<p>You <span id="you">0</span> - <span id="them">0</span> Computer</p>
+<canvas id="game" width="400" height="260"></canvas>
+<p>Move your mouse or finger</p>
+<script>
+const game = document.getElementById("game"), pen = game.getContext("2d");
+let mine = 100, theirs = 100, x = 200, y = 130, dx = 3, dy = 2, you = 0, them = 0;
+game.addEventListener("pointermove", event => {
+  const box = game.getBoundingClientRect();
+  mine = (event.clientY - box.top) * 260 / box.height - 30;
+});
+function serve(side) { x = 200; y = 130; dx = 3 * side; dy = Math.random() * 4 - 2; }
+function frame() {
+  x += dx; y += dy;
+  if (y < 5 || y > 255) dy = -dy;
+  theirs += Math.max(-2.2, Math.min(2.2, y - 30 - theirs));
+  if (dx < 0 && x < 20 && x > 8 && y > mine && y < mine + 60) { dx = -dx * 1.05; dy += (y - mine - 30) / 15; }
+  if (dx > 0 && x > 380 && x < 392 && y > theirs && y < theirs + 60) dx = -dx;
+  if (x < 0) { document.getElementById("them").textContent = ++them; serve(1); }
+  if (x > 400) { document.getElementById("you").textContent = ++you; serve(-1); }
+  pen.clearRect(0, 0, 400, 260);
+  pen.fillStyle = "lime";
+  pen.fillRect(10, mine, 8, 60);
+  pen.fillRect(382, theirs, 8, 60);
+  pen.beginPath(); pen.arc(x, y, 5, 0, 7); pen.fill();
+  requestAnimationFrame(frame);
+}
+frame();
+</script>
+
+@@ page | flappy game | bird jump tap pipes flying | A tap to fly game
+<style>
+  body { background: #111; color: lime; text-align: center; font-family: sans-serif; }
+  canvas { background: #024; }
+</style>
+<canvas id="game" width="280" height="380"></canvas>
+<p>Tap or press space to fly</p>
+<script>
+const game = document.getElementById("game"), pen = game.getContext("2d");
+let y, fall, walls, score, time;
+function reset() { y = 180; fall = 0; walls = []; score = 0; time = 0; }
+function fly() { fall = -5; }
+game.addEventListener("pointerdown", fly);
+document.addEventListener("keydown", event => { if (event.key === " ") { event.preventDefault(); fly(); } });
+function frame() {
+  fall += 0.28; y += fall;
+  if (time++ % 95 === 0) walls.push({ x: 280, gap: 60 + Math.random() * 160, passed: false });
+  walls.forEach(wall => {
+    wall.x -= 2;
+    if (!wall.passed && wall.x < 20) { wall.passed = true; score++; }
+  });
+  walls = walls.filter(wall => wall.x > -50);
+  const hit = y < 0 || y > 370 || walls.some(wall => wall.x < 68 && wall.x + 40 > 48 && (y < wall.gap || y + 16 > wall.gap + 110));
+  if (hit) reset();
+  pen.clearRect(0, 0, 280, 380);
+  pen.fillStyle = "seagreen";
+  walls.forEach(wall => { pen.fillRect(wall.x, 0, 40, wall.gap); pen.fillRect(wall.x, wall.gap + 110, 40, 380); });
+  pen.fillStyle = "gold";
+  pen.fillRect(50, y, 18, 16);
+  pen.font = "24px sans-serif";
+  pen.fillText(score, 10, 30);
+  requestAnimationFrame(frame);
+}
+reset(); frame();
+</script>
+
+@@ page | penalty shootout game | soccer goalie kick goal football | A penalty shootout you tap to play
+<style>
+  body { font-family: sans-serif; text-align: center; background: #063; color: white; }
+  .goal { display: flex; justify-content: center; gap: 6px; border: 6px solid white; border-bottom: 0; max-width: 320px; margin: 20px auto 0; padding: 10px; }
+  .goal button { flex: 1; height: 90px; font-size: 2rem; background: #0005; color: white; border: 1px dashed #fff8; }
+</style>
+<h2 id="info">Pick where to shoot</h2>
+<div class="goal"><button></button><button></button><button></button></div>
+<p style="font-size: 2.5rem; margin: 10px">&#9917;</p>
+<p>Goals: <b id="goals">0</b> of <b id="shots">0</b></p>
+<script>
+const spots = [...document.querySelectorAll(".goal button")];
+let goals = 0, shots = 0;
+spots.forEach((spot, i) => {
+  spot.setAttribute("aria-label", ["left", "middle", "right"][i]);
+  spot.onclick = () => {
+    const dive = Math.floor(Math.random() * 3);
+    spots.forEach(s => s.textContent = "");
+    spots[dive].textContent = "🧤";
+    shots++;
+    if (dive !== i) { goals++; spot.textContent = "⚽"; }
+    document.getElementById("info").textContent = dive === i ? "Saved!" : "GOAL!";
+    document.getElementById("goals").textContent = goals;
+    document.getElementById("shots").textContent = shots;
+  };
+});
+</script>
+
+@@ page | clicker game | cookie click points upgrade idle | A clicker game with upgrades
+<style>
+  body { font-family: sans-serif; text-align: center; background: #111; color: gold; }
+  #coin { font-size: 5rem; background: none; border: 0; cursor: pointer; }
+  #coin:active { transform: scale(0.9); }
+</style>
+<h1><span id="points">0</span> coins</h1>
+<button id="coin">&#129689;</button>
+<p><button id="better">Better clicks (<span id="cost1">15</span>)</button> <button id="robot">Robot (<span id="cost2">50</span>)</button></p>
+<script>
+let points = 0, power = 1, robots = 0, cost1 = 15, cost2 = 50;
+const show = () => {
+  document.getElementById("points").textContent = points;
+  document.getElementById("cost1").textContent = cost1;
+  document.getElementById("cost2").textContent = cost2;
+};
+document.getElementById("coin").onclick = () => { points += power; show(); };
+document.getElementById("better").onclick = () => { if (points >= cost1) { points -= cost1; power++; cost1 *= 2; show(); } };
+document.getElementById("robot").onclick = () => { if (points >= cost2) { points -= cost2; robots++; cost2 *= 2; show(); } };
+setInterval(() => { points += robots; show(); }, 1000);
+</script>
+
+@@ page | memory game | matching cards flip pairs | A memory matching game
+<style>
+  body { font-family: sans-serif; text-align: center; background: #111; color: lime; }
+  #cards { display: inline-grid; grid-template-columns: repeat(4, 64px); gap: 8px; }
+  #cards button { height: 64px; font-size: 1.8rem; background: #242; border: 0; border-radius: 8px; }
+</style>
+<h2 id="info">Find the pairs</h2>
+<div id="cards"></div>
+<script>
+const pictures = [..."⚽🍕🐶🚀🎸🌙🍎🎈"], cards = document.getElementById("cards");
+let open = [], found = 0, tries = 0;
+const deck = [...pictures, ...pictures].map(p => [Math.random(), p]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
+deck.forEach((picture, i) => {
+  const card = document.createElement("button");
+  card.setAttribute("aria-label", "card " + (i + 1));
+  card.onclick = () => {
+    if (card.textContent || open.length === 2) return;
+    card.textContent = picture;
+    open.push(card);
+    if (open.length < 2) return;
+    tries++;
+    if (open[0].textContent === open[1].textContent) {
+      open = []; found++;
+      if (found === 8) document.getElementById("info").textContent = `You won in ${tries} tries!`;
+    } else setTimeout(() => { open.forEach(c => c.textContent = ""); open = []; }, 700);
+  };
+  cards.append(card);
+});
+</script>
+
+@@ page | quiz | question answer score trivia | A quiz page
+<style>
+  body { font-family: sans-serif; max-width: 420px; margin: 30px auto; padding: 0 16px; }
+  button { display: block; width: 100%; margin: 8px 0; padding: 12px; font-size: 1rem; }
+</style>
+<h2 id="question"></h2>
+<div id="answers"></div>
+<p id="score"></p>
+<script>
+const questions = [
+  ["Which planet is red?", ["Mars", "Venus", "Saturn"]],
+  ["How many players start on a soccer team?", ["11", "9", "12"]],
+  ["What does HTML make?", ["Web pages", "Pizza", "Music"]],
+];  // the first answer is always the right one, and the page mixes them up
+let now = 0, score = 0;
+function ask() {
+  const answers = document.getElementById("answers");
+  answers.innerHTML = "";
+  if (now === questions.length) {
+    document.getElementById("question").textContent = `You got ${score} out of ${questions.length}!`;
+    return;
+  }
+  const [question, choices] = questions[now];
+  document.getElementById("question").textContent = question;
+  [...choices].sort(() => Math.random() - 0.5).forEach(choice => {
+    const button = document.createElement("button");
+    button.textContent = choice;
+    button.onclick = () => { if (choice === choices[0]) score++; now++; ask(); };
+    answers.append(button);
+  });
+}
+ask();
+</script>
+
+@@ page | rock paper scissors | rps game computer | Rock paper scissors with buttons
+<style>body { font-family: sans-serif; text-align: center; } button { font-size: 3rem; }</style>
+<h2 id="result">Pick one</h2>
+<button onclick="play(0)" aria-label="rock">✊</button>
+<button onclick="play(1)" aria-label="paper">✋</button>
+<button onclick="play(2)" aria-label="scissors">✌️</button>
+<p>You <span id="you">0</span> - <span id="them">0</span> Computer</p>
+<script>
+const score = { you: 0, them: 0 }, signs = ["✊", "✋", "✌️"];
+function play(mine) {
+  const theirs = Math.floor(Math.random() * 3), won = (mine - theirs + 3) % 3;
+  if (won) score[won === 1 ? "you" : "them"]++;
+  document.getElementById("result").textContent = `${signs[mine]} vs ${signs[theirs]} ${["Tie!", "You win!", "You lose!"][won]}`;
+  document.getElementById("you").textContent = score.you;
+  document.getElementById("them").textContent = score.them;
+}
+</script>
+
+@@ page | drawing app | paint canvas draw doodle brush | A drawing app
+<style>
+  body { font-family: sans-serif; text-align: center; }
+  canvas { border: 2px solid gray; touch-action: none; background: white; max-width: 100%; }
+</style>
+<p><input type="color" id="color" value="#00aa44" aria-label="Color"> <input type="range" id="size" min="1" max="30" value="5" aria-label="Brush size"> <button id="clear">Clear</button></p>
+<canvas id="paper" width="340" height="340"></canvas>
+<script>
+const paper = document.getElementById("paper"), pen = paper.getContext("2d");
+let drawing = false;
+const spot = event => {
+  const box = paper.getBoundingClientRect();
+  return [(event.clientX - box.left) * paper.width / box.width, (event.clientY - box.top) * paper.height / box.height];
+};
+paper.addEventListener("pointerdown", event => { drawing = true; pen.beginPath(); pen.moveTo(...spot(event)); });
+paper.addEventListener("pointermove", event => {
+  if (!drawing) return;
+  pen.strokeStyle = document.getElementById("color").value;
+  pen.lineWidth = document.getElementById("size").value;
+  pen.lineCap = "round";
+  pen.lineTo(...spot(event));
+  pen.stroke();
+});
+window.addEventListener("pointerup", () => drawing = false);
+document.getElementById("clear").onclick = () => pen.clearRect(0, 0, paper.width, paper.height);
+</script>
+
+@@ page | stopwatch | timer clock lap start stop | A stopwatch page
+<style>body { font-family: sans-serif; text-align: center; } h1 { font-size: 4rem; }</style>
+<h1 id="time">0.00</h1>
+<button id="go">Start</button> <button id="reset">Reset</button>
+<script>
+let begin = 0, saved = 0, timer = null;
+const show = () => document.getElementById("time").textContent = ((saved + (timer ? Date.now() - begin : 0)) / 1000).toFixed(2);
+document.getElementById("go").onclick = event => {
+  if (timer) { saved += Date.now() - begin; clearInterval(timer); timer = null; }
+  else { begin = Date.now(); timer = setInterval(show, 30); }
+  event.target.textContent = timer ? "Stop" : "Start";
+  show();
+};
+document.getElementById("reset").onclick = () => { saved = 0; begin = Date.now(); show(); };
+</script>
+
+@@ page | dice roller | roll random number | A dice roller page
+<style>body { font-family: sans-serif; text-align: center; } #dice { font-size: 7rem; margin: 0; }</style>
+<p id="dice">&#9856;</p>
+<button onclick="roll()">Roll</button>
+<script>
+function roll() {
+  let turns = 0;
+  const spin = setInterval(() => {
+    document.getElementById("dice").textContent = String.fromCodePoint(0x2680 + Math.floor(Math.random() * 6));
+    if (++turns === 10) clearInterval(spin);
+  }, 60);
+}
+</script>
+
+@@ page | password generator | random secure copy | A password generator page
+<style>body { font-family: sans-serif; text-align: center; } output { display: block; font: 1.4rem monospace; margin: 20px; overflow-wrap: anywhere; }</style>
+<label>Length <input type="range" id="length" min="8" max="32" value="16"></label>
+<output id="password"></output>
+<button id="make">New password</button>
+<script>
+const letters = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%&*";
+function make() {
+  const numbers = crypto.getRandomValues(new Uint32Array(document.getElementById("length").value));
+  document.getElementById("password").textContent = [...numbers].map(n => letters[n % letters.length]).join("");
+}
+document.getElementById("make").onclick = document.getElementById("length").oninput = make;
+make();
+</script>
+
+@@ page | piano | music keys notes keyboard instrument | A piano you can play
+<style>
+  body { background: #111; display: grid; place-items: center; min-height: 90vh; margin: 0; }
+  #keys { display: flex; }
+  #keys button { width: 40px; height: 160px; background: white; border: 1px solid black; border-radius: 0 0 6px 6px; }
+  #keys button:active { background: lime; }
+</style>
+<div id="keys"></div>
+<script>
+let audio;
+const notes = { C: 261.6, D: 293.7, E: 329.6, F: 349.2, G: 392, A: 440, B: 493.9, C2: 523.3 };
+for (const [name, pitch] of Object.entries(notes)) {
+  const key = document.createElement("button");
+  key.setAttribute("aria-label", name);
+  key.onpointerdown = () => {
+    audio ??= new AudioContext();
+    const sound = audio.createOscillator(), volume = audio.createGain();
+    sound.type = "triangle";
+    sound.frequency.value = pitch;
+    sound.connect(volume).connect(audio.destination);
+    volume.gain.setValueAtTime(0.4, audio.currentTime);
+    volume.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 1);
+    sound.start();
+    sound.stop(audio.currentTime + 1);
+  };
+  document.getElementById("keys").append(key);
+}
+</script>
+
+@@ page | sign up form | register login account form fields validate check | A sign up form that checks what you type (it doesn't send anything)
+<style>
+  body { font-family: sans-serif; max-width: 320px; margin: 30px auto; padding: 0 16px; }
+  label { display: block; margin: 12px 0; }
+  input { width: 100%; padding: 8px; box-sizing: border-box; }
+  input:user-invalid { border: 2px solid red; }
+</style>
+<h1>Sign up</h1>
+<form id="form">
+  <label>Username <input name="username" required minlength="3" pattern="\w+"></label>
+  <label>Email <input name="email" type="email" required></label>
+  <label>Password <input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+  <button>Create account</button>
+</form>
+<p id="done"></p>
+<script>
+// A real site sends this to a server over https. This demo keeps it on the page
+document.getElementById("form").addEventListener("submit", event => {
+  event.preventDefault();
+  document.getElementById("done").textContent = `Looks good, ${event.target.username.value}!`;
+});
+</script>
+
+@@ page | chat page | messages bubbles chatbot talk | A chat page with a tiny bot
+<style>
+  body { font-family: sans-serif; max-width: 400px; margin: auto; padding: 12px; }
+  #chat { height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  #chat p { margin: 0; padding: 8px 12px; border-radius: 14px; max-width: 75%; background: #ddd; color: black; align-self: start; }
+  #chat .me { background: #0a5; color: white; align-self: end; }
+</style>
+<div id="chat"></div>
+<form id="form"><input id="text" autocomplete="off" aria-label="Message"> <button>Send</button></form>
+<script>
+const replies = { hi: "hey!", how: "i'm great", name: "i'm a tiny bot", bye: "see you!" };
+function say(text, mine) {
+  const bubble = document.createElement("p");
+  bubble.textContent = text;
+  if (mine) bubble.className = "me";
+  const chat = document.getElementById("chat");
+  chat.append(bubble);
+  chat.scrollTop = chat.scrollHeight;
+}
+document.getElementById("form").addEventListener("submit", event => {
+  event.preventDefault();
+  const box = document.getElementById("text"), text = box.value;
+  if (!text) return;
+  box.value = "";
+  say(text, true);
+  const word = Object.keys(replies).find(word => text.toLowerCase().includes(word));
+  setTimeout(() => say(replies[word] || "tell me more"), 400);
+});
+say("Say hi!");
+</script>
+
+@@ page | reaction game | fast click speed test | Tests how fast you tap
+<style>
+  body { margin: 0; font-family: sans-serif; }
+  #box { width: 100%; height: 300px; border: 0; font-size: 1.5rem; background: firebrick; color: white; }
+</style>
+<button id="box">Tap to start</button>
+<script>
+const box = document.getElementById("box");
+let state = "start", began, wait;
+box.onpointerdown = () => {
+  if (state === "waiting") { clearTimeout(wait); state = "start"; box.textContent = "Too early! Tap to try again"; return; }
+  if (state === "go") { state = "start"; box.style.background = "firebrick"; box.textContent = `${Date.now() - began} ms! Tap to go again`; return; }
+  state = "waiting"; box.textContent = "Wait for green...";
+  wait = setTimeout(() => { state = "go"; began = Date.now(); box.style.background = "limegreen"; box.textContent = "TAP!"; }, 1000 + Math.random() * 3000);
+};
+</script>
+
+@@ page | matrix rain | hacker green falling letters effect | Falling green letters
+<style>body { margin: 0; background: black; overflow: hidden; } canvas { display: block; }</style>
+<canvas id="rain"></canvas>
+<script>
+const rain = document.getElementById("rain"), pen = rain.getContext("2d");
+rain.width = innerWidth; rain.height = innerHeight;
+const drops = Array.from({ length: Math.ceil(rain.width / 14) }, () => Math.random() * -40);
+setInterval(() => {
+  pen.fillStyle = "#0002";
+  pen.fillRect(0, 0, rain.width, rain.height);
+  pen.fillStyle = "#0f0";
+  pen.font = "14px monospace";
+  drops.forEach((y, i) => {
+    pen.fillText(String.fromCharCode(0x30a0 + Math.random() * 96), i * 14, y * 14);
+    drops[i] = y * 14 > rain.height && Math.random() > 0.97 ? 0 : y + 1;
+  });
+}, 50);
+</script>
+
+@@ page | confetti | party celebrate animation fireworks | Confetti when you click
+<style>body { margin: 0; overflow: hidden; background: #111; } canvas { display: block; } button { position: fixed; top: 45%; left: 50%; transform: translate(-50%); padding: 14px 26px; font-size: 1.2rem; }</style>
+<canvas id="sky"></canvas>
+<button id="go">Celebrate!</button>
+<script>
+const sky = document.getElementById("sky"), pen = sky.getContext("2d");
+sky.width = innerWidth; sky.height = innerHeight;
+let bits = [];
+document.getElementById("go").onclick = () => {
+  for (let i = 0; i < 150; i++) bits.push({ x: sky.width / 2, y: sky.height / 2, dx: Math.random() * 12 - 6, dy: Math.random() * -12, color: `hsl(${Math.random() * 360} 90% 60%)` });
+};
+(function frame() {
+  pen.clearRect(0, 0, sky.width, sky.height);
+  bits = bits.filter(bit => bit.y < sky.height);
+  bits.forEach(bit => { bit.x += bit.dx; bit.y += bit.dy; bit.dy += 0.3; pen.fillStyle = bit.color; pen.fillRect(bit.x, bit.y, 8, 5); });
+  requestAnimationFrame(frame);
+})();
+</script>
