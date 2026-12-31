@@ -4261,6 +4261,7 @@ def show_words(words):
     if not answered_live:
         show_corrected()
         answered_live = True
+    live_words.append(words)
     slow_print(words, 0.008, end="")
 
 def stark_respond(text):
@@ -4304,6 +4305,8 @@ def stark_respond(text):
         return ""
     return reply if stark.last_tool == "<code>" else polish(reply)
 
+live_words = []   # what Stark showed while he was thinking
+history = []      # the last few messages and answers, for /bad
 answered_live = False   # True when the answer is already on the screen, or he showed his thinking himself
 
 # "good what are you doing" is an answer and a question, so he reacts to the first part too
@@ -4372,7 +4375,7 @@ def answer(text):
 
 # ---------- Commands: everything that starts with / ----------
 
-VERSION = "1.84"  # goes up with every update: +0.10 for big ones, +0.01 for small ones
+VERSION = "1.85"  # goes up with every update: +0.10 for big ones, +0.01 for small ones
 
 def help_command(rest):
     lines = [f"Jarvis {VERSION} commands:", ""]
@@ -4406,6 +4409,38 @@ def autocorrect_command(rest):
     saved["autocorrect"] = rest.lower() == "on"
     save_memory()
     return f"auto correct is {rest.lower()}"
+
+def bad_command(rest):
+    """Save the last answer as a bad one, so it can become a lesson."""
+    if not history:
+        return "there's nothing to save yet. talk to me first, then type /bad after a bad answer"
+    model = history[-1][0]
+    chat = [[you, him] for name, you, him in history[-3:] if name == model]
+    saved.setdefault("bad", []).append({"model": model, "version": VERSION, "chat": chat, "better": rest.strip()})
+    del saved["bad"][:-200]
+    save_memory()
+    tip = "" if rest.strip() else ' next time you can add what i should have said, like: /bad i should have asked what game'
+    return f"saved it. that's {len(saved['bad'])} bad answer{'' if len(saved['bad']) == 1 else 's'} saved. type /badlist to see them and copy them.{tip}"
+
+def badlist_command(rest):
+    found = saved.get("bad", [])
+    if not found:
+        return "no bad answers saved yet. type /bad right after i say something dumb"
+    lines = [f"Bad answers ({len(found)}). Copy all of this:", ""]
+    for number, item in enumerate(found, 1):
+        lines.append(f"#{number} {item['model']} {item['version']}")
+        for you, him in item["chat"]:
+            lines += [f"  you: {you}", f"  {item['model']}: {him}"]
+        if item["better"]:
+            lines.append(f"  better: {item['better']}")
+        lines.append("")
+    lines.append("(type /badclear when you've sent them)")
+    return "\n".join(lines)
+
+def badclear_command(rest):
+    saved["bad"] = []
+    save_memory()
+    return "cleared the bad answers"
 
 def joke_command(rest):
     joke = pick(lines_after("tell me a joke", "tell me a funny joke", "tell me a computer joke", "tell me a school joke", "tell me an animal joke", "make me laugh", "say a joke"))
@@ -4502,6 +4537,9 @@ commands = {
     "/spell": ("/spell i recieved it", "check your spelling", spell_command),
     "/autocorrect": ("/autocorrect off", "turn auto correct on or off", autocorrect_command),
     "/name": ("/name Sam", "tell me your name", name_command),
+    "/bad": ("/bad what he should have said", "save my last answer as a bad one, so i can learn from it", bad_command),
+    "/badlist": ("/badlist", "see the bad answers you saved, to copy and send", badlist_command),
+    "/badclear": ("/badclear", "clear the saved bad answers", badclear_command),
     "/me": ("/me", "see everything I know about you", me_command),
     "/teach": ("/teach hi = hey boss", "teach me what to say", teach_command),
     "/forget": ("/forget favorite player", "make me forget one thing", forget_command),
@@ -4567,7 +4605,10 @@ while True:
     messages.append(user_input)
     steps.clear()
     searched = False
+    live_words.clear()
     reply = answer(user_input)
+    history.append((saved["model"], user_input, polish(reply) if reply else "".join(live_words).strip()))
+    del history[:-6]
     if saved["model"] == "original" and not answered_live and not searched and not safety_skill(user_input.lower()):
         think()
     if corrected:
